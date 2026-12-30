@@ -1,0 +1,6 @@
+node_modules/
+android/
+.dart_tool/
+build/
+.firebase/
+*.log

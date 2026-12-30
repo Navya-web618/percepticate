@@ -1,0 +1,250 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model — PERCEPTICATE (cleave_game)
+    // ===============================================================
+    //
+    // 1. Collection: users/{uid}
+    //    Document ID: Firebase Auth UID
+    //    Fields:
+    //      - uid: string (required, immutable, == uid == request.auth.uid)
+    //      - username: string (required, lowercase ^[a-z0-9_.-]{3,16}$)
+    //      - email: string (required, lowercase valid email, 5..254 chars)
+    //      - createdAt: timestamp (required, immutable)
+    //    NOTE: Exposing `email` to all authenticated users for friend search
+    //    is an intentional prototype trade-off. Before production launch,
+    //    split `email` into a private subcollection or hashed lookup doc.
+    //
+    // 2. Collection: usernames/{username}
+    //    Document ID: lowercase username (^[a-z0-9_.-]{3,16}$)
+    //    Fields:
+    //      - uid: string (required, immutable, == request.auth.uid)
+    //
+    // 3. Collection: friendRequests/{reqId}
+    //    Document ID: deterministic "{fromUid}_{toUid}"
+    //    Fields:
+    //      - fromUid: string (required, immutable, == request.auth.uid)
+    //      - fromUsername: string (required, immutable, valid username)
+    //      - fromEmail: string (required, immutable, lowercase valid email)
+    //      - toUid: string (required, immutable, != fromUid)
+    //      - status: string (required, 'pending' | 'accepted' | 'declined')
+    //      - createdAt: timestamp (required, immutable)
+    //
+    // 4. Subcollection: users/{uid}/friends/{friendUid}
+    //    Document ID: friendUid (string, != uid)
+    //    Fields:
+    //      - uid: string (required, immutable, == friendUid)
+    //      - username: string (required, valid username)
+    //      - createdAt: timestamp (required, immutable)
+    //
+    // 5. Subcollection: dailyScores/{dateKey}/entries/{uid}
+    //    Document ID: uid (Firebase Auth UID), dateKey format YYYY-MM-DD
+    //    Fields:
+    //      - uid: string (required, immutable, == uid == request.auth.uid)
+    //      - username: string (required, valid username)
+    //      - score: number (required, 0 <= score <= 1000)
+    //      - updatedAt: timestamp (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function validStringLength(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidUid(uid) {
+      return validStringLength(uid, 1, 128) && !uid.matches('.*/.*');
+    }
+
+    function isValidUsername(username) {
+      return username is string && username.matches('^[a-z0-9_.-]{3,16}$');
+    }
+
+    function isValidLowercaseEmail(email) {
+      return validStringLength(email, 5, 254) &&
+             email == email.lower() &&
+             email.matches('^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$');
+    }
+
+    function isValidDateKey(dateKey) {
+      return dateKey is string && dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidUserProfile(data, uid) {
+      return hasOnlyAllowedFields(['uid', 'username', 'email', 'createdAt']) &&
+             hasRequiredFields(['uid', 'username', 'email', 'createdAt']) &&
+             isValidUid(data.uid) &&
+             data.uid == uid &&
+             isValidUsername(data.username) &&
+             isValidLowercaseEmail(data.email) &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidUsernameDoc(data) {
+      return hasOnlyAllowedFields(['uid']) &&
+             hasRequiredFields(['uid']) &&
+             isValidUid(data.uid) &&
+             data.uid == request.auth.uid;
+    }
+
+    function isValidFriendRequest(data, reqId) {
+      return hasOnlyAllowedFields(['fromUid', 'fromUsername', 'fromEmail', 'toUid', 'status', 'createdAt']) &&
+             hasRequiredFields(['fromUid', 'fromUsername', 'fromEmail', 'toUid', 'status', 'createdAt']) &&
+             isValidUid(data.fromUid) &&
+             isValidUid(data.toUid) &&
+             data.fromUid != data.toUid &&
+             reqId == data.fromUid + '_' + data.toUid &&
+             isValidUsername(data.fromUsername) &&
+             isValidLowercaseEmail(data.fromEmail) &&
+             data.status in ['pending', 'accepted', 'declined'] &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidFriendDoc(data, friendUid) {
+      return hasOnlyAllowedFields(['uid', 'username', 'createdAt']) &&
+             hasRequiredFields(['uid', 'username', 'createdAt']) &&
+             isValidUid(data.uid) &&
+             data.uid == friendUid &&
+             isValidUsername(data.username) &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidDailyScoreEntry(data, uid) {
+      return hasOnlyAllowedFields(['uid', 'username', 'score', 'updatedAt']) &&
+             hasRequiredFields(['uid', 'username', 'score', 'updatedAt']) &&
+             isValidUid(data.uid) &&
+             data.uid == uid &&
+             isValidUsername(data.username) &&
+             data.score is number &&
+             data.score >= 0 &&
+             data.score <= 1000 &&
+             data.updatedAt is timestamp;
+    }
+
+    function hasAcceptedFriendRequest(uidA, uidB) {
+      let reqAB = /databases/$(database)/documents/friendRequests/$(uidA + '_' + uidB);
+      let reqBA = /databases/$(database)/documents/friendRequests/$(uidB + '_' + uidA);
+      return (existsAfter(reqAB) && getAfter(reqAB).data.status == 'accepted') ||
+             (existsAfter(reqBA) && getAfter(reqBA).data.status == 'accepted');
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Default deny all reads and writes unless explicitly matched below.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // User profiles (authenticated read for friend search & friend display).
+    match /users/{uid} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(uid) &&
+                       isValidUserProfile(request.resource.data, uid);
+      allow update: if isOwner(uid) &&
+                       isValidUserProfile(request.resource.data, uid) &&
+                       areImmutableFieldsUnchanged(['uid', 'createdAt']);
+      allow delete: if false;
+
+      // Per-user friends subcollection.
+      match /friends/{friendUid} {
+        allow read: if isAuthenticated() &&
+                       (request.auth.uid == uid || request.auth.uid == friendUid);
+        allow create: if isAuthenticated() &&
+                         uid != friendUid &&
+                         (request.auth.uid == uid || request.auth.uid == friendUid) &&
+                         exists(/databases/$(database)/documents/users/$(uid)) &&
+                         isValidFriendDoc(request.resource.data, friendUid) &&
+                         hasAcceptedFriendRequest(uid, friendUid);
+        allow update: if isAuthenticated() &&
+                         uid != friendUid &&
+                         (request.auth.uid == uid || request.auth.uid == friendUid) &&
+                         isValidFriendDoc(request.resource.data, friendUid) &&
+                         areImmutableFieldsUnchanged(['uid', 'createdAt']) &&
+                         hasAcceptedFriendRequest(uid, friendUid);
+        allow delete: if isAuthenticated() &&
+                         (request.auth.uid == uid || request.auth.uid == friendUid);
+      }
+    }
+
+    // Unique username reservation map.
+    match /usernames/{username} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+                       isValidUsername(username) &&
+                       !exists(/databases/$(database)/documents/usernames/$(username)) &&
+                       isValidUsernameDoc(request.resource.data);
+      allow update: if false;
+      allow delete: if isDocOwner();
+    }
+
+    // Friend requests between two distinct users.
+    match /friendRequests/{reqId} {
+      allow read: if isAuthenticated() &&
+                     (resource.data.fromUid == request.auth.uid ||
+                      resource.data.toUid == request.auth.uid);
+      allow create: if isAuthenticated() &&
+                       isValidFriendRequest(request.resource.data, reqId) &&
+                       request.resource.data.fromUid == request.auth.uid &&
+                       request.resource.data.status == 'pending' &&
+                       exists(/databases/$(database)/documents/users/$(request.resource.data.toUid));
+      allow update: if isAuthenticated() &&
+                       resource.data.toUid == request.auth.uid &&
+                       isValidFriendRequest(request.resource.data, reqId) &&
+                       areImmutableFieldsUnchanged(['fromUid', 'fromUsername', 'fromEmail', 'toUid', 'createdAt']) &&
+                       resource.data.status == 'pending' &&
+                       request.resource.data.status in ['accepted', 'declined'];
+      allow delete: if isAuthenticated() &&
+                       (resource.data.fromUid == request.auth.uid ||
+                        resource.data.toUid == request.auth.uid);
+    }
+
+    // Daily Gauntlet leaderboard entries (0..1000 score).
+    match /dailyScores/{dateKey}/entries/{uid} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(uid) &&
+                       isValidDateKey(dateKey) &&
+                       isValidDailyScoreEntry(request.resource.data, uid);
+      allow update: if isOwner(uid) &&
+                       isValidDateKey(dateKey) &&
+                       isValidDailyScoreEntry(request.resource.data, uid) &&
+                       areImmutableFieldsUnchanged(['uid']);
+      allow delete: if false;
+    }
+  }
+}

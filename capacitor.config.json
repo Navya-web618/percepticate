@@ -1,0 +1,9 @@
+{
+  "appId": "com.percepticate.game",
+  "appName": "PERCEPTICATE",
+  "webDir": "app",
+  "bundledWebRuntime": false,
+  "android": {
+    "backgroundColor": "#F6F2E9"
+  }
+}
