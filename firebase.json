@@ -1,6 +1,23 @@
 {
+  "auth": {
+    "providers": {
+      "anonymous": false,
+      "emailPassword": false,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "PERCEPTICATE",
+        "supportEmail": "jyotidevan@gmail.com",
+        "authorizedRedirectUris": [
+          "https://percepticate-navya-803d1.firebaseapp.com/__/auth/handler",
+          "https://percepticate-navya-803d1.web.app/__/auth/handler",
+          "https://navya-web618.github.io/__/auth/handler",
+          "http://localhost:5000/__/auth/handler"
+        ]
+      }
+    }
+  },
   "firestore": {
-    "rules": "firestore.rules"
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
   },
   "hosting": {
     "public": "app",
