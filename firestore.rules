@@ -4,49 +4,54 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // ===============================================================
-    // Assumed Data Model — PERCEPTICATE (cleave_game)
+    // Assumed Data Model — PERCEPTICATE Stage 4 (Privacy-First IST Daily)
     // ===============================================================
+    //
+    // Auth: Firebase Auth (Anonymous + Google Sign-In/Linking).
+    // Timezone: All Daily Challenge keys & day indices use server time
+    //           (`request.time`) shifted to IST (Asia/Kolkata = UTC+05:30 = +19800s).
     //
     // 1. Collection: users/{uid}
     //    Document ID: Firebase Auth UID
+    //    Privacy: Strictly owner-only read/write. Never readable by other players.
     //    Fields:
-    //      - uid: string (required, immutable, == uid == request.auth.uid)
-    //      - username: string (required, lowercase ^[a-z0-9_.-]{3,16}$)
-    //      - email: string (required, lowercase valid email, 5..254 chars)
-    //      - createdAt: timestamp (required, immutable)
-    //    NOTE: Exposing `email` to all authenticated users for friend search
-    //    is an intentional prototype trade-off. Before production launch,
-    //    split `email` into a private subcollection or hashed lookup doc.
-    //
-    // 2. Collection: usernames/{username}
-    //    Document ID: lowercase username (^[a-z0-9_.-]{3,16}$)
-    //    Fields:
-    //      - uid: string (required, immutable, == request.auth.uid)
-    //
-    // 3. Collection: friendRequests/{reqId}
-    //    Document ID: deterministic "{fromUid}_{toUid}"
-    //    Fields:
-    //      - fromUid: string (required, immutable, == request.auth.uid)
-    //      - fromUsername: string (required, immutable, valid username)
-    //      - fromEmail: string (required, immutable, lowercase valid email)
-    //      - toUid: string (required, immutable, != fromUid)
-    //      - status: string (required, 'pending' | 'accepted' | 'declined')
-    //      - createdAt: timestamp (required, immutable)
-    //
-    // 4. Subcollection: users/{uid}/friends/{friendUid}
-    //    Document ID: friendUid (string, != uid)
-    //    Fields:
-    //      - uid: string (required, immutable, == friendUid)
-    //      - username: string (required, valid username)
-    //      - createdAt: timestamp (required, immutable)
-    //
-    // 5. Subcollection: dailyScores/{dateKey}/entries/{uid}
-    //    Document ID: uid (Firebase Auth UID), dateKey format YYYY-MM-DD
-    //    Fields:
-    //      - uid: string (required, immutable, == uid == request.auth.uid)
-    //      - username: string (required, valid username)
-    //      - score: number (required, 0 <= score <= 1000)
+    //      - email: string | null (optional, <= 254 chars, valid email if non-empty)
+    //      - displayName: string | null (optional, <= 80 chars)
+    //      - createdAt: timestamp (required, immutable after create)
     //      - updatedAt: timestamp (required)
+    //
+    // 2. Subcollection: users/{uid}/history/{dateKey}
+    //    Document ID: dateKey (string matching ^\d{4}-\d{2}-\d{2}$, must equal IST server date)
+    //    Privacy: Strictly owner-only read/create. Immutable once created (first attempt lock).
+    //    Fields:
+    //      - dateKey: string (required, == document ID == serverIstDateKey(request.time))
+    //      - istDay: int (required, == serverIstDay(request.time))
+    //      - score: number (required, 0 <= score <= 1000)
+    //      - submittedAt: timestamp (required, == request.time via FieldValue.serverTimestamp())
+    //
+    // 3. Subcollection: dailyEntries/{dateKey}/players/{uid}
+    //    Document ID: uid (Firebase Auth UID), dateKey format ^\d{4}-\d{2}-\d{2}$
+    //    Privacy: Strictly owner-only single-doc read; collection listing is denied.
+    //             Immutable once created (enforces strictly 1 ranked attempt per UID per IST day).
+    //    Fields:
+    //      - uid: string (required, == uid == request.auth.uid)
+    //      - istDay: int (required, == serverIstDay(request.time))
+    //      - score: number (required, 0 <= score <= 1000)
+    //      - submittedAt: timestamp (required, == request.time via FieldValue.serverTimestamp())
+    //
+    // 4. Collection: dailyTally/{dateKey}
+    //    Document ID: dateKey (string matching ^\d{4}-\d{2}-\d{2}$, must equal IST server date)
+    //    Privacy: Authenticated read-only aggregate histogram. Contains ZERO PII, ZERO names,
+    //             ZERO emails, and ZERO UIDs.
+    //    Atomicity: Can ONLY be created/updated in the exact same atomic WriteBatch or
+    //               Transaction that creates the caller's first dailyEntries/{dateKey}/players/{uid}.
+    //    Fields:
+    //      - dateKey: string (required, immutable, == dateKey == serverIstDateKey(request.time))
+    //      - istDay: int (required, immutable, == serverIstDay(request.time))
+    //      - totalPlayers: int (required, == 1 on create, == resource.data.totalPlayers + 1 on update)
+    //      - buckets: map<string, int> (required, sparse map of 'b0'..'b100' where index = int(score / 10);
+    //                 on create: single key { [expectedBucket]: 1 };
+    //                 on update: only [expectedBucket] changes, incrementing by exactly +1)
     //
     // ===============================================================
 
@@ -60,10 +65,6 @@ service cloud.firestore {
 
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
-    }
-
-    function isDocOwner() {
-      return isAuthenticated() && request.auth.uid == resource.data.uid;
     }
 
     function hasRequiredFields(fields) {
@@ -86,80 +87,134 @@ service cloud.firestore {
       return validStringLength(uid, 1, 128) && !uid.matches('.*/.*');
     }
 
-    function isValidUsername(username) {
-      return username is string && username.matches('^[a-z0-9_.-]{3,16}$');
+    function isValidEmail(email) {
+      return validStringLength(email, 5, 254) &&
+             email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
     }
 
-    function isValidLowercaseEmail(email) {
-      return validStringLength(email, 5, 254) &&
-             email == email.lower() &&
-             email.matches('^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$');
+    function isValidOptionalEmail(data) {
+      return !('email' in data) ||
+             data.email == null ||
+             data.email == '' ||
+             isValidEmail(data.email);
+    }
+
+    function isValidOptionalDisplayName(data) {
+      return !('displayName' in data) ||
+             data.displayName == null ||
+             (data.displayName is string && data.displayName.size() <= 80);
     }
 
     function isValidDateKey(dateKey) {
       return dateKey is string && dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$');
     }
 
+    // Server IST day index: Asia/Kolkata = UTC+05:30 (+19800s = +19800000ms).
+    function serverIstDay(ts) {
+      return int((ts.toMillis() + 19800000) / 86400000);
+    }
+
+    // Server IST YYYY-MM-DD date string derived from request.time shifted by +19800s.
+    function serverIstDateKey(ts) {
+      let ist = ts + duration.value(19800, 's');
+      return string(ist.year()) + '-' +
+             string(100 + ist.month())[1:3] + '-' +
+             string(100 + ist.day())[1:3];
+    }
+
+    function expectedBucketForScore(score) {
+      return 'b' + string(int(score / 10));
+    }
+
     // ===============================================================
-    // Domain Validators (Used in BOTH create and update)
+    // Domain Validators (Used in BOTH create and update where applicable)
     // ===============================================================
 
-    function isValidUserProfile(data, uid) {
-      return hasOnlyAllowedFields(['uid', 'username', 'email', 'createdAt']) &&
-             hasRequiredFields(['uid', 'username', 'email', 'createdAt']) &&
-             isValidUid(data.uid) &&
-             data.uid == uid &&
-             isValidUsername(data.username) &&
-             isValidLowercaseEmail(data.email) &&
-             data.createdAt is timestamp;
-    }
-
-    function isValidUsernameDoc(data) {
-      return hasOnlyAllowedFields(['uid']) &&
-             hasRequiredFields(['uid']) &&
-             isValidUid(data.uid) &&
-             data.uid == request.auth.uid;
-    }
-
-    function isValidFriendRequest(data, reqId) {
-      return hasOnlyAllowedFields(['fromUid', 'fromUsername', 'fromEmail', 'toUid', 'status', 'createdAt']) &&
-             hasRequiredFields(['fromUid', 'fromUsername', 'fromEmail', 'toUid', 'status', 'createdAt']) &&
-             isValidUid(data.fromUid) &&
-             isValidUid(data.toUid) &&
-             data.fromUid != data.toUid &&
-             reqId == data.fromUid + '_' + data.toUid &&
-             isValidUsername(data.fromUsername) &&
-             isValidLowercaseEmail(data.fromEmail) &&
-             data.status in ['pending', 'accepted', 'declined'] &&
-             data.createdAt is timestamp;
-    }
-
-    function isValidFriendDoc(data, friendUid) {
-      return hasOnlyAllowedFields(['uid', 'username', 'createdAt']) &&
-             hasRequiredFields(['uid', 'username', 'createdAt']) &&
-             isValidUid(data.uid) &&
-             data.uid == friendUid &&
-             isValidUsername(data.username) &&
-             data.createdAt is timestamp;
-    }
-
-    function isValidDailyScoreEntry(data, uid) {
-      return hasOnlyAllowedFields(['uid', 'username', 'score', 'updatedAt']) &&
-             hasRequiredFields(['uid', 'username', 'score', 'updatedAt']) &&
-             isValidUid(data.uid) &&
-             data.uid == uid &&
-             isValidUsername(data.username) &&
-             data.score is number &&
-             data.score >= 0 &&
-             data.score <= 1000 &&
+    function isValidUserProfile(data) {
+      return hasOnlyAllowedFields(['email', 'displayName', 'createdAt', 'updatedAt']) &&
+             hasRequiredFields(['createdAt', 'updatedAt']) &&
+             isValidOptionalEmail(data) &&
+             isValidOptionalDisplayName(data) &&
+             data.createdAt is timestamp &&
              data.updatedAt is timestamp;
     }
 
-    function hasAcceptedFriendRequest(uidA, uidB) {
-      let reqAB = /databases/$(database)/documents/friendRequests/$(uidA + '_' + uidB);
-      let reqBA = /databases/$(database)/documents/friendRequests/$(uidB + '_' + uidA);
-      return (existsAfter(reqAB) && getAfter(reqAB).data.status == 'accepted') ||
-             (existsAfter(reqBA) && getAfter(reqBA).data.status == 'accepted');
+    function isValidHistoryEntry(data, dateKey) {
+      return hasOnlyAllowedFields(['dateKey', 'istDay', 'score', 'submittedAt']) &&
+             hasRequiredFields(['dateKey', 'istDay', 'score', 'submittedAt']) &&
+             isValidDateKey(dateKey) &&
+             data.dateKey is string &&
+             data.dateKey == dateKey &&
+             data.dateKey == serverIstDateKey(request.time) &&
+             data.istDay is int &&
+             data.istDay == serverIstDay(request.time) &&
+             data.score is number &&
+             data.score >= 0 &&
+             data.score <= 1000 &&
+             data.submittedAt is timestamp &&
+             data.submittedAt == request.time;
+    }
+
+    function isValidDailyPlayerEntry(data, uid) {
+      return hasOnlyAllowedFields(['uid', 'istDay', 'score', 'submittedAt']) &&
+             hasRequiredFields(['uid', 'istDay', 'score', 'submittedAt']) &&
+             isValidUid(data.uid) &&
+             data.uid == uid &&
+             data.uid == request.auth.uid &&
+             data.istDay is int &&
+             data.istDay == serverIstDay(request.time) &&
+             data.score is number &&
+             data.score >= 0 &&
+             data.score <= 1000 &&
+             data.submittedAt is timestamp &&
+             data.submittedAt == request.time;
+    }
+
+    function isValidDailyTallyBase(data, dateKey) {
+      return hasOnlyAllowedFields(['dateKey', 'istDay', 'totalPlayers', 'buckets']) &&
+             hasRequiredFields(['dateKey', 'istDay', 'totalPlayers', 'buckets']) &&
+             isValidDateKey(dateKey) &&
+             data.dateKey is string &&
+             data.dateKey == dateKey &&
+             data.istDay is int &&
+             data.istDay == serverIstDay(request.time) &&
+             data.totalPlayers is int &&
+             data.totalPlayers >= 1 &&
+             data.buckets is map &&
+             data.buckets.size() >= 1 &&
+             data.buckets.size() <= 101;
+    }
+
+    function isValidDailyTallyCreate(data, dateKey, entry) {
+      let expectedBucket = expectedBucketForScore(entry.score);
+      return isValidDailyTallyBase(data, dateKey) &&
+             data.dateKey == serverIstDateKey(request.time) &&
+             data.totalPlayers == 1 &&
+             data.buckets.size() == 1 &&
+             expectedBucket in data.buckets &&
+             data.buckets[expectedBucket] is int &&
+             data.buckets[expectedBucket] == 1;
+    }
+
+    function isValidDailyTallyUpdate(data, prevData, dateKey, entry) {
+      let expectedBucket = expectedBucketForScore(entry.score);
+      let bucketDiff = data.buckets.diff(prevData.buckets);
+      return isValidDailyTallyBase(data, dateKey) &&
+             data.diff(prevData).affectedKeys().hasOnly(['totalPlayers', 'buckets']) &&
+             data.dateKey == prevData.dateKey &&
+             data.istDay == prevData.istDay &&
+             data.totalPlayers == prevData.totalPlayers + 1 &&
+             bucketDiff.affectedKeys().hasOnly([expectedBucket]) &&
+             bucketDiff.affectedKeys().size() == 1 &&
+             expectedBucket in data.buckets &&
+             data.buckets[expectedBucket] is int &&
+             (
+               (expectedBucket in prevData.buckets &&
+                prevData.buckets[expectedBucket] is int &&
+                data.buckets[expectedBucket] == prevData.buckets[expectedBucket] + 1) ||
+               (!(expectedBucket in prevData.buckets) &&
+                data.buckets[expectedBucket] == 1)
+             );
     }
 
     // ===============================================================
@@ -171,79 +226,55 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // User profiles (authenticated read for friend search & friend display).
+    // 1. Private user profile (owner-only).
     match /users/{uid} {
-      allow read: if isAuthenticated();
+      allow read: if isOwner(uid);
       allow create: if isOwner(uid) &&
-                       isValidUserProfile(request.resource.data, uid);
+                       isValidUserProfile(request.resource.data);
       allow update: if isOwner(uid) &&
-                       isValidUserProfile(request.resource.data, uid) &&
-                       areImmutableFieldsUnchanged(['uid', 'createdAt']);
+                       isValidUserProfile(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['createdAt']);
       allow delete: if false;
 
-      // Per-user friends subcollection.
-      match /friends/{friendUid} {
-        allow read: if isAuthenticated() &&
-                       (request.auth.uid == uid || request.auth.uid == friendUid);
-        allow create: if isAuthenticated() &&
-                         uid != friendUid &&
-                         (request.auth.uid == uid || request.auth.uid == friendUid) &&
-                         exists(/databases/$(database)/documents/users/$(uid)) &&
-                         isValidFriendDoc(request.resource.data, friendUid) &&
-                         hasAcceptedFriendRequest(uid, friendUid);
-        allow update: if isAuthenticated() &&
-                         uid != friendUid &&
-                         (request.auth.uid == uid || request.auth.uid == friendUid) &&
-                         isValidFriendDoc(request.resource.data, friendUid) &&
-                         areImmutableFieldsUnchanged(['uid', 'createdAt']) &&
-                         hasAcceptedFriendRequest(uid, friendUid);
-        allow delete: if isAuthenticated() &&
-                         (request.auth.uid == uid || request.auth.uid == friendUid);
+      // 2. Private per-user Daily Challenge history (owner-only, first-attempt immutable).
+      match /history/{dateKey} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) &&
+                         isValidHistoryEntry(request.resource.data, dateKey);
+        allow update, delete: if false;
       }
     }
 
-    // Unique username reservation map.
-    match /usernames/{username} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated() &&
-                       isValidUsername(username) &&
-                       !exists(/databases/$(database)/documents/usernames/$(username)) &&
-                       isValidUsernameDoc(request.resource.data);
-      allow update: if false;
-      allow delete: if isDocOwner();
-    }
-
-    // Friend requests between two distinct users.
-    match /friendRequests/{reqId} {
-      allow read: if isAuthenticated() &&
-                     (resource.data.fromUid == request.auth.uid ||
-                      resource.data.toUid == request.auth.uid);
-      allow create: if isAuthenticated() &&
-                       isValidFriendRequest(request.resource.data, reqId) &&
-                       request.resource.data.fromUid == request.auth.uid &&
-                       request.resource.data.status == 'pending' &&
-                       exists(/databases/$(database)/documents/users/$(request.resource.data.toUid));
-      allow update: if isAuthenticated() &&
-                       resource.data.toUid == request.auth.uid &&
-                       isValidFriendRequest(request.resource.data, reqId) &&
-                       areImmutableFieldsUnchanged(['fromUid', 'fromUsername', 'fromEmail', 'toUid', 'createdAt']) &&
-                       resource.data.status == 'pending' &&
-                       request.resource.data.status in ['accepted', 'declined'];
-      allow delete: if isAuthenticated() &&
-                       (resource.data.fromUid == request.auth.uid ||
-                        resource.data.toUid == request.auth.uid);
-    }
-
-    // Daily Gauntlet leaderboard entries (0..1000 score).
-    match /dailyScores/{dateKey}/entries/{uid} {
-      allow read: if isAuthenticated();
+    // 3. Per-day player lock entries (owner single-doc read only; no cross-player listing).
+    match /dailyEntries/{dateKey}/players/{uid} {
+      allow read: if isOwner(uid);
       allow create: if isOwner(uid) &&
                        isValidDateKey(dateKey) &&
-                       isValidDailyScoreEntry(request.resource.data, uid);
-      allow update: if isOwner(uid) &&
-                       isValidDateKey(dateKey) &&
-                       isValidDailyScoreEntry(request.resource.data, uid) &&
-                       areImmutableFieldsUnchanged(['uid']);
+                       dateKey == serverIstDateKey(request.time) &&
+                       isValidDailyPlayerEntry(request.resource.data, uid);
+      allow update, delete: if false;
+    }
+
+    // 4. Anonymous global score histogram per IST day (zero PII, batch-coupled +1 increment).
+    match /dailyTally/{dateKey} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+                       !exists(/databases/$(database)/documents/dailyEntries/$(dateKey)/players/$(request.auth.uid)) &&
+                       existsAfter(/databases/$(database)/documents/dailyEntries/$(dateKey)/players/$(request.auth.uid)) &&
+                       isValidDailyTallyCreate(
+                         request.resource.data,
+                         dateKey,
+                         getAfter(/databases/$(database)/documents/dailyEntries/$(dateKey)/players/$(request.auth.uid)).data
+                       );
+      allow update: if isAuthenticated() &&
+                       !exists(/databases/$(database)/documents/dailyEntries/$(dateKey)/players/$(request.auth.uid)) &&
+                       existsAfter(/databases/$(database)/documents/dailyEntries/$(dateKey)/players/$(request.auth.uid)) &&
+                       isValidDailyTallyUpdate(
+                         request.resource.data,
+                         resource.data,
+                         dateKey,
+                         getAfter(/databases/$(database)/documents/dailyEntries/$(dateKey)/players/$(request.auth.uid)).data
+                       );
       allow delete: if false;
     }
   }

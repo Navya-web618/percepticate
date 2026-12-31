@@ -1,0 +1,11 @@
+{
+  "name": "percepticate-functions",
+  "description": "Server-authoritative IST Daily Challenge and private tie-aware rankings for PERCEPTICATE",
+  "engines": {
+    "node": "20"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.5.0",
+    "firebase-functions": "^5.1.1"
+  }
+}
