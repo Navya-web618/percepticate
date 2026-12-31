@@ -34,14 +34,14 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Configure AdMob Test App ID in AndroidManifest.xml
+      - name: Configure AdMob Production App ID in AndroidManifest.xml
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           if ! grep -q "com.google.android.gms.ads.APPLICATION_ID" "$MANIFEST"; then
-            sed -i 's|</application>|    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/>\n    </application>|' "$MANIFEST"
+            sed -i 's|</application>|    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-7017505316781430~1138816952"/>\n    </application>|' "$MANIFEST"
           fi
 
-      - name: Build Debug APK (with AdMob SDK wired)
+      - name: Build Debug APK (with Production AdMob SDK)
         run: |
           cd android
           chmod +x gradlew

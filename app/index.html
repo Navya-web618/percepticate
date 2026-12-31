@@ -1065,23 +1065,67 @@
       }
     };
 
-    // Google AdMob Rewarded Ad integration (Capacitor Android SDK + Web preview fallback)
+    // Google AdMob Production SDK (Capacitor Android: Rewarded + Interstitial + Web fallback)
     var AdManager = {
-      ADMOB_REWARDED_UNIT_ID: 'ca-app-pub-3940256099942544/5224354917', // Google Official Test Rewarded ID
+      ADMOB_APP_ID: 'ca-app-pub-7017505316781430~1138816952',
+      ADMOB_REWARDED_UNIT_ID: 'ca-app-pub-7017505316781430/2676984700',
+      ADMOB_INTERSTITIAL_UNIT_ID: 'ca-app-pub-7017505316781430/1910697944',
       initialized: false,
+      interstitialReady: false,
+      levelsSinceAd: 0,
+      getPlugin: function () {
+        return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob;
+      },
       ensureInit: function () {
-        var plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob;
+        var plugin = this.getPlugin();
         if (!plugin) return Promise.resolve(null);
         if (this.initialized) return Promise.resolve(plugin);
         var self = this;
-        return plugin.initialize({ initializeForTesting: true }).then(function () {
+        return plugin.initialize({ initializeForTesting: false }).then(function () {
           self.initialized = true;
+          self.prepareInterstitial();
           return plugin;
         }).catch(function () { return plugin; });
       },
+      prepareInterstitial: function () {
+        var plugin = this.getPlugin();
+        if (!plugin || this.interstitialReady) return;
+        var self = this;
+        plugin.prepareInterstitial({ adId: this.ADMOB_INTERSTITIAL_UNIT_ID }).then(function () {
+          self.interstitialReady = true;
+        }).catch(function () { self.interstitialReady = false; });
+      },
+      maybeShowInterstitial: function (onDone) {
+        this.levelsSinceAd++;
+        var plugin = this.getPlugin();
+        if (!plugin || this.levelsSinceAd < 2) {
+          if (onDone) onDone();
+          return;
+        }
+        this.levelsSinceAd = 0;
+        var self = this, doneCalled = false;
+        function finishOnce() {
+          if (doneCalled) return; doneCalled = true;
+          self.interstitialReady = false;
+          self.prepareInterstitial();
+          if (onDone) onDone();
+        }
+        var timer = setTimeout(finishOnce, 2500);
+        this.ensureInit().then(function (p) {
+          if (!p) { clearTimeout(timer); finishOnce(); return; }
+          var prep = self.interstitialReady ? Promise.resolve() : p.prepareInterstitial({ adId: self.ADMOB_INTERSTITIAL_UNIT_ID });
+          return prep.then(function () {
+            clearTimeout(timer);
+            return p.showInterstitial();
+          }).then(finishOnce);
+        }).catch(function () {
+          clearTimeout(timer);
+          finishOnce();
+        });
+      },
       showRewarded: function (onReward) {
         var unitId = this.ADMOB_REWARDED_UNIT_ID;
-        var plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob;
+        var plugin = this.getPlugin();
         if (plugin) {
           this.ensureInit().then(function (p) {
             return p.prepareRewardVideoAd({ adId: unitId }).then(function () {
@@ -4015,9 +4059,11 @@
           el('resultPrimaryBtn').textContent = allCleared ? (session.idx + 1 < AllLevels.length ? 'Next Level →' : 'All Levels') : 'Try Again';
           el('resultPrimaryBtn').onclick = function () {
             Sound.tap();
-            if (allCleared && session.idx + 1 < AllLevels.length) startCampaignLevel(session.idx + 1, 0);
-            else if (allCleared) { modal.classList.remove('show'); renderWorlds(); showScreen('screenWorlds'); }
-            else startCampaignLevel(session.idx, 0);
+            AdManager.maybeShowInterstitial(function () {
+              if (allCleared && session.idx + 1 < AllLevels.length) startCampaignLevel(session.idx + 1, 0);
+              else if (allCleared) { modal.classList.remove('show'); renderWorlds(); showScreen('screenWorlds'); }
+              else startCampaignLevel(session.idx, 0);
+            });
           };
           el('resultSecondaryBtn').style.display = 'inline-flex'; el('resultSecondaryBtn').textContent = 'Levels';
           el('resultSecondaryBtn').onclick = function () { Sound.tap(); modal.classList.remove('show'); renderWorlds(); showScreen('screenWorlds'); };
@@ -4079,6 +4125,7 @@
         el('playRestartBtn').innerHTML = Icons.restart(20);
 
         HomeDuckScene.init();
+        AdManager.ensureInit();
         GameEngine.init(el('gameCanvas'), {
           onMeter: function (l, c, r) { el('meterLeft').textContent = l; el('meterCenter').textContent = c; el('meterRight').textContent = r; },
           onWarning: function (msg) { var c = el('warnChip'); if (msg) { c.textContent = msg; c.classList.add('show'); } else c.classList.remove('show'); },
