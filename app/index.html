@@ -1639,6 +1639,7 @@
     // =========================================================================
     var GameEngine = (function () {
       var canvas, ctx, W = 360, H = 480, DPR = 1;
+      var handSprite = new Image(); handSprite.src = 'sprite_hand.png';
       var callbacks = {}, rafId = null, lastTime = 0, paused = false;
       var state = {
         level: null, mode: 'slice', finished: false, shake: 0, idlePhase: 0,
@@ -2458,24 +2459,23 @@
         ctx.restore();
       }
 
-      // Video-style Animated Finger Tutorial Overlay (plays live preview BEFORE player's turn)
+      // Video-style Animated Nano Banana Finger Tutorial Overlay (plays BEFORE player's turn)
       function drawCartoonHand(x, y, pressing) {
-        var sc = pressing ? 0.86 : 1.04;
-        ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+        var sc = pressing ? 0.86 : 1.03;
+        ctx.save(); ctx.translate(x, y);
         if (pressing) {
-          ctx.strokeStyle = '#2F5BFF'; ctx.lineWidth = 3;
+          ctx.strokeStyle = '#2F5BFF'; ctx.lineWidth = 3.2;
           ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.stroke();
         }
-        // Gloved pointing cartoon hand
-        ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.6;
-        ctx.beginPath();
-        ctx.moveTo(-4, -2); ctx.lineTo(-4, 20); ctx.arc(4, 22, 11, Math.PI, 0, true);
-        ctx.lineTo(15, 10); ctx.lineTo(8, 8); ctx.lineTo(8, -10);
-        ctx.arc(2, -10, 6, 0, Math.PI, true); ctx.closePath();
-        ctx.fill(); ctx.stroke();
-        // Blue wrist cuff
-        ctx.fillStyle = '#2F5BFF';
-        ctx.fillRect(-5, 22, 18, 7); ctx.strokeRect(-5, 22, 18, 7);
+        ctx.rotate(pressing ? -0.10 : 0.04);
+        ctx.scale(sc, sc);
+        if (handSprite.complete && handSprite.naturalWidth > 0) {
+          var hw = 58, hh = 62;
+          ctx.drawImage(handSprite, -hw * 0.12, -hh * 0.07, hw, hh);
+        } else {
+          ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
         ctx.restore();
       }
 
