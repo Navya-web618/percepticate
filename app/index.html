@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-device="phone">
+<html lang="en" data-layout="compact">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -51,15 +51,10 @@
       --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
     }
 
-    html[data-device="tablet"] {
+    html[data-layout="wide"] {
       --pad: 22px;
       --gap: 18px;
-      --duck-min-h: 320px;
-    }
-    html[data-device="desktop"] {
-      --pad: 26px;
-      --gap: 20px;
-      --duck-min-h: 340px;
+      --duck-min-h: 310px;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -73,8 +68,14 @@
       background: var(--bg);
       color: var(--ink);
       font-family: var(--font-body);
+      display: flex;
+      align-items: center;
+      justify-content: center;
       user-select: none;
       -webkit-user-select: none;
+    }
+    body.aspect-framed {
+      background: #1B2130;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -100,6 +101,14 @@
       background: var(--bg);
       position: relative;
       overflow: hidden;
+      flex-shrink: 0;
+    }
+    .app-shell.framed {
+      max-width: none;
+      margin: 0;
+      border: 3px solid var(--ink);
+      border-radius: 24px;
+      box-shadow: 0 12px 0 rgba(17, 19, 24, 0.35);
     }
 
     .screen {
@@ -366,9 +375,35 @@
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow-md);
       overflow: hidden;
+      cursor: pointer;
       touch-action: none;
     }
-    #homeDuckCanvas { width: 100%; height: 100%; display: block; cursor: pointer; }
+    @keyframes duckFloat {
+      0%, 100% { transform: scale(1.03) translateY(0px); }
+      50% { transform: scale(1.045) translateY(-3px); }
+    }
+    #homeDuckImg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 45%;
+      display: block;
+      animation: duckFloat 4.2s ease-in-out infinite;
+      transition: transform 240ms var(--spring);
+      pointer-events: none;
+    }
+    #homeDuckImg.hop {
+      animation: none;
+      transform: scale(1.09, 0.96) translateY(-8px);
+    }
+    #homeDuckCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
     .duck-chip {
       position: absolute;
       top: 12px;
@@ -441,16 +476,14 @@
       white-space: nowrap;
     }
 
-    html[data-device="tablet"] .home-grid,
-    html[data-device="desktop"] .home-grid {
+    html[data-layout="wide"] .home-grid {
       display: grid;
       grid-template-columns: 1.08fr 1fr;
       gap: 24px;
       align-items: center;
     }
-    html[data-device="tablet"] .duck-stage,
-    html[data-device="desktop"] .duck-stage {
-      height: clamp(320px, 60vh, 490px);
+    html[data-layout="wide"] .duck-stage {
+      height: clamp(300px, 56vh, 480px);
     }
 
     .card-panel {
@@ -496,7 +529,7 @@
       grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
       gap: 12px;
     }
-    html[data-device="desktop"] .level-path {
+    html[data-layout="wide"] .level-path {
       grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
     }
     .node-btn {
@@ -786,18 +819,19 @@
       </div>
 
       <div class="home-grid">
-        <!-- Clean Illustrated 2.5D Duck Pond Scene -->
+        <!-- Illustrated Duck Pond Scene -->
         <div class="duck-stage" id="duckStage">
+          <img id="homeDuckImg" src="duck_pond.jpg" alt="Percepticate Duck Pond" />
           <canvas id="homeDuckCanvas"></canvas>
-          <div class="duck-chip" id="duckMoodChip">TAP DUCK OR LILYPAD</div>
+          <div class="duck-chip" id="duckMoodChip">TAP THE DUCK!</div>
         </div>
 
         <!-- Focused Play Actions -->
         <div class="home-actions-col">
           <div class="home-status-card">
             <div>
-              <div class="label-mono" id="homeDeviceTag">ADAPTIVE LAYOUT</div>
-              <h2 class="display-md" id="homeGreeting" style="margin-top:3px;">Trust your eyes.</h2>
+              <h2 class="display-md" id="homeGreeting">Trust your eyes.</h2>
+              <div class="label-mono" style="margin-top:4px;">150 LEVELS · DAILY RANKING</div>
             </div>
             <div style="text-align:right;">
               <div class="display-md" id="homeStarsStat">0 / 450</div>
@@ -879,18 +913,14 @@
       </div>
     </section>
 
-    <!-- DEVICE PICKER MODAL (FIRST LAUNCH + ADAPTIVE LAYOUT) -->
-    <div class="modal-backdrop center-modal" id="deviceModal">
+    <!-- FIRST-TIME TUTORIAL OFFER MODAL -->
+    <div class="modal-backdrop center-modal" id="tutorialOfferModal">
       <div class="modal-card">
-        <div class="status-pill pass" id="deviceDetectPill">DETECTED DEVICE</div>
-        <h3 class="display-md">Choose Your Screen</h3>
-        <p class="body-text">We adjust button sizes, stage proportions, and spacing cleanly for your device.</p>
-        <div class="device-choice-row" id="deviceModalChoices">
-          <button class="device-opt" data-dev="phone"><span>Phone</span><span class="label-mono">Compact</span></button>
-          <button class="device-opt" data-dev="tablet"><span>Tablet</span><span class="label-mono">Split</span></button>
-          <button class="device-opt" data-dev="desktop"><span>Laptop</span><span class="label-mono">Wide</span></button>
-        </div>
-        <button class="btn btn-primary" id="confirmDeviceBtn">Looks Good</button>
+        <div class="status-pill pass">FIRST TIME HERE?</div>
+        <h3 class="display-md">Learn All 12 Games Fast</h3>
+        <p class="body-text">Want to play quick interactive tutorials for slicing, aiming, pouring, mirrors, and sliders before jumping in?</p>
+        <button class="btn btn-primary" id="startTutorialOfferBtn">Play Tutorials (Recommended)</button>
+        <button class="btn btn-secondary" style="width:100%;" id="skipTutorialOfferBtn">Skip for Now</button>
       </div>
     </div>
 
@@ -907,11 +937,14 @@
         </div>
         <button class="btn btn-secondary" id="setMotionBtn">Motion: Full</button>
         <div>
-          <div class="label-mono" style="margin-bottom:8px;">DEVICE SPACING</div>
-          <div class="device-choice-row" id="settingsDeviceRow">
-            <button class="device-opt" data-dev="phone">Phone</button>
-            <button class="device-opt" data-dev="tablet">Tablet</button>
-            <button class="device-opt" data-dev="desktop">Laptop</button>
+          <div class="label-mono" style="margin-bottom:8px;">SCREEN ASPECT RATIO</div>
+          <div class="device-choice-row" id="settingsRatioRow">
+            <button class="device-opt" data-ratio="auto">Auto<span class="label-mono">Fit</span></button>
+            <button class="device-opt" data-ratio="16:9">16:9<span class="label-mono">Wide</span></button>
+            <button class="device-opt" data-ratio="4:3">4:3<span class="label-mono">Tablet</span></button>
+            <button class="device-opt" data-ratio="9:16">9:16<span class="label-mono">Phone</span></button>
+            <button class="device-opt" data-ratio="16:10">16:10<span class="label-mono">Laptop</span></button>
+            <button class="device-opt" data-ratio="16:25">16:25<span class="label-mono">Tall</span></button>
           </div>
         </div>
         <button class="btn btn-warm" id="settingsTutorialBtn">Play All 12 Tutorials</button>
@@ -943,9 +976,10 @@
         <div class="status-pill pass">RANKED ATTEMPT SAVED</div>
         <div class="score-big" id="dailyLockScore">0</div>
         <div class="label-mono" id="dailyLockRankLine">RANK #-- OF -- PLAYERS</div>
-        <p class="body-text">
-          Only your first attempt today counts for ranking. Watch a quick ad to play again for practice!
+        <p class="body-text" id="dailyReplayNote">
+          Today's 5 tasks stay identical on replays. Only Attempt #1 counts for global rank (max 3 total plays/day).
         </p>
+        <div class="label-mono" id="dailyPlaysLeftLine">2 OF 2 AD REPLAYS LEFT TODAY</div>
         <button class="btn btn-warm" id="watchAdReplayBtn">Watch Ad &amp; Play Again (Practice)</button>
         <button class="btn btn-secondary" style="width:100%;" id="closeDailyLockBtn">Close</button>
       </div>
@@ -954,10 +988,10 @@
     <!-- REWARDED AD PLAYER MODAL -->
     <div class="modal-backdrop center-modal" id="adPlayerModal">
       <div class="modal-card">
-        <div class="label-mono">SPONSORED AD REWARD</div>
+        <div class="label-mono">ADMOB REWARDED AD</div>
         <div class="ad-box">
-          <div class="brand-name" style="color:#FFFFFF;">PERCEPTICATE REWARD AD</div>
-          <p class="body-text" style="color:#CBD5E1;">Connects to Google AdMob Rewarded Ads in the Play Store release.</p>
+          <div class="brand-name" style="color:#FFFFFF;">GOOGLE ADMOB REWARDED VIDEO</div>
+          <p class="body-text" style="color:#CBD5E1;">Live Google AdMob SDK runs inside the Android APK. Web uses a 5s preview reward.</p>
           <div class="ad-bar"><div class="ad-bar-fill" id="adBarFill"></div></div>
           <div class="label-mono" style="color:var(--pass);" id="adTimerLabel">Reward in 5s...</div>
         </div>
@@ -1014,35 +1048,75 @@
       host.appendChild(img);
     }
 
-    var DeviceManager = {
-      detect: function () {
-        var w = window.innerWidth || 380;
-        var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-        if (w < 680) return 'phone';
-        if (w < 1050 && coarse) return 'tablet';
-        if (w >= 960 && !coarse) return 'desktop';
-        return w >= 680 ? 'tablet' : 'phone';
+    var RatioManager = {
+      RATIOS: {
+        'auto': null,
+        '16:9': 16 / 9,
+        '4:3': 4 / 3,
+        '9:16': 9 / 16,
+        '16:10': 16 / 10,
+        '16:25': 16 / 25
       },
-      apply: function (mode) {
-        var m = (mode && mode !== 'auto') ? mode : this.detect();
-        document.documentElement.setAttribute('data-device', m);
-        return m;
-      },
-      label: function (m) {
-        return m === 'desktop' ? 'Laptop' : (m === 'tablet' ? 'Tablet' : 'Phone');
+      apply: function (ratioKey) {
+        var key = this.RATIOS.hasOwnProperty(ratioKey) ? ratioKey : 'auto';
+        var r = this.RATIOS[key];
+        var shell = document.querySelector('.app-shell');
+        var vw = window.innerWidth || 380;
+        var vh = window.innerHeight || 680;
+        var usedW = vw;
+        if (!r || !shell) {
+          if (shell) { shell.style.width = ''; shell.style.height = ''; shell.classList.remove('framed'); }
+          document.body.classList.remove('aspect-framed');
+          usedW = Math.min(vw, 1180);
+        } else {
+          var maxW = Math.max(260, vw - 16);
+          var maxH = Math.max(320, vh - 16);
+          var w = maxW;
+          var h = w / r;
+          if (h > maxH) { h = maxH; w = h * r; }
+          shell.style.width = Math.round(w) + 'px';
+          shell.style.height = Math.round(h) + 'px';
+          shell.classList.add('framed');
+          document.body.classList.add('aspect-framed');
+          usedW = w;
+        }
+        document.documentElement.setAttribute('data-layout', usedW >= 720 ? 'wide' : 'compact');
+        return key;
       }
     };
 
-    // AdMob Rewarded Ad Hook (native Capacitor bridge + live Web preview countdown)
+    // Google AdMob Rewarded Ad integration (Capacitor Android SDK + Web preview fallback)
     var AdManager = {
-      ADMOB_REWARDED_UNIT_ID: 'ca-app-pub-xxxxxxxxxxxxxxxx/yyyyyyyyyy', // Replace before Play Store build
+      ADMOB_REWARDED_UNIT_ID: 'ca-app-pub-3940256099942544/5224354917', // Google Official Test Rewarded ID
+      initialized: false,
+      ensureInit: function () {
+        var plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob;
+        if (!plugin) return Promise.resolve(null);
+        if (this.initialized) return Promise.resolve(plugin);
+        var self = this;
+        return plugin.initialize({ initializeForTesting: true }).then(function () {
+          self.initialized = true;
+          return plugin;
+        }).catch(function () { return plugin; });
+      },
       showRewarded: function (onReward) {
-        if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob) {
-          window.Capacitor.Plugins.AdMob.showRewardVideoAd()
-            .then(function () { if (onReward) onReward(); })
-            .catch(function () { if (onReward) onReward(); });
+        var unitId = this.ADMOB_REWARDED_UNIT_ID;
+        var plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob;
+        if (plugin) {
+          this.ensureInit().then(function (p) {
+            return p.prepareRewardVideoAd({ adId: unitId }).then(function () {
+              return p.showRewardVideoAd();
+            });
+          }).then(function () {
+            if (onReward) onReward();
+          }).catch(function () {
+            AdManager.showWebPreview(onReward);
+          });
           return;
         }
+        this.showWebPreview(onReward);
+      },
+      showWebPreview: function (onReward) {
         var modal = document.getElementById('adPlayerModal');
         var fill = document.getElementById('adBarFill');
         var lbl = document.getElementById('adTimerLabel');
@@ -2935,12 +3009,13 @@
     // 7. CLEAN 2.5D ILLUSTRATED DUCK MASCOT & APP CONTROLLER
     // =========================================================================
     (function () {
+      var MAX_DAILY_PLAYS = 3; // 1 official ranked + max 2 ad replays
       var Store = {
         data: {
-          stars: {}, unlockedIndex: 0, tutorialDone: false,
-          dailyScores: {}, dailyRanks: {},
+          stars: {}, unlockedIndex: 0, tutorialDone: false, tutorialPromptShown: false,
+          dailyScores: {}, dailyRanks: {}, dailyPlays: {},
           muted: false, haptics: true, reducedMotion: false,
-          deviceMode: null, // 'phone' | 'tablet' | 'desktop'
+          aspectRatio: 'auto', // 'auto' | '16:9' | '4:3' | '9:16' | '16:10' | '16:25'
           account: null
         },
         load: function () {
@@ -2965,12 +3040,10 @@
       function el(id) { return document.getElementById(id); }
 
       var HomeDuckScene = (function () {
-        var canvas, ctx, W = 340, H = 260, DPR = 1, active = true, raf = null, last = 0, reduced = false;
-        var t = 0, lookTX = 0, lookTY = 0, lookX = 0, lookY = 0, lookIdle = 0;
-        var blinkT = 2.6, blinkP = 0, hopY = 0, hopVy = 0, squash = 1, happyT = 0, wingT = 0, lilyTilt = 0, lilyVel = 0;
-        var rings = [], splashes = [], chipTimer = null;
+        var stage, img, canvas, ctx, W = 340, H = 260, DPR = 1, active = true, raf = null, last = 0;
+        var rings = [], splashes = [], chipTimer = null, hopTimer = null;
 
-        function setReduced(f) { reduced = !!f; }
+        function setReduced() {}
         function setActive(f) { active = !!f; if (active && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
         function resize() {
           if (!canvas || !canvas.parentElement) return;
@@ -2980,40 +3053,20 @@
           canvas.width = W * DPR; canvas.height = H * DPR;
           ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
         }
-        function track(cx, cy) {
-          if (!canvas || !active) return;
-          var r = canvas.getBoundingClientRect(), dx = (cx - r.left) - W * 0.5, dy = (cy - r.top) - (H * 0.55);
-          var dist = Math.hypot(dx, dy) || 1, m = Math.min(1, dist / 110) * 3.8;
-          lookTX = (dx / dist) * m; lookTY = (dy / dist) * m; lookIdle = 2.0;
-        }
         function onTap(cx, cy) {
-          if (!canvas || !active) return;
-          var r = canvas.getBoundingClientRect(), px = cx - r.left, py = cy - r.top, waterY = H * 0.65;
-          if (Math.hypot(px - W * 0.5, py - (H * 0.54 + hopY)) < 75) {
-            hopVy = -245; squash = 0.86; happyT = 0.55; wingT = 0.65; Sound.quack();
-            rings.push({ x: W * 0.5, y: waterY + 8, r: 10, maxR: 68, life: 0.55, maxLife: 0.55 });
-            for (var i = 0; i < 8; i++) splashes.push({ x: W * 0.5, y: waterY, vx: (Math.random() - 0.5) * 140, vy: -80 - Math.random() * 90, r: 3.5, life: 0.45 });
-            el('duckMoodChip').textContent = 'QUACK!';
-            clearTimeout(chipTimer); chipTimer = setTimeout(function () { el('duckMoodChip').textContent = 'TAP DUCK OR LILYPAD'; }, 1400);
-          } else {
-            Sound.tap(); lilyVel += 3.8;
-            rings.push({ x: px, y: Math.max(waterY + 4, py), r: 6, maxR: 52, life: 0.48, maxLife: 0.48 });
+          if (!stage || !active) return;
+          var r = stage.getBoundingClientRect(), px = cx - r.left, py = cy - r.top;
+          Sound.quack();
+          if (img && !Store.data.reducedMotion) {
+            img.classList.remove('hop'); void img.offsetWidth; img.classList.add('hop');
+            clearTimeout(hopTimer); hopTimer = setTimeout(function () { if (img) img.classList.remove('hop'); }, 280);
           }
+          rings.push({ x: px, y: Math.max(H * 0.45, py), r: 8, maxR: 72, life: 0.62, maxLife: 0.62 });
+          for (var i = 0; i < 8; i++) splashes.push({ x: px, y: py, vx: (Math.random() - 0.5) * 150, vy: -90 - Math.random() * 90, r: 3.2, life: 0.48 });
+          el('duckMoodChip').textContent = 'QUACK!';
+          clearTimeout(chipTimer); chipTimer = setTimeout(function () { el('duckMoodChip').textContent = 'TAP THE DUCK!'; }, 1400);
         }
         function update(dt) {
-          t += dt;
-          if (lookIdle > 0) lookIdle -= dt; else { lookTX *= 0.94; lookTY *= 0.94; }
-          lookX += (lookTX - lookX) * 0.16; lookY += (lookTY - lookY) * 0.16;
-          if (blinkP > 0) { blinkP += dt * 7; if (blinkP >= 1) { blinkP = 0; blinkT = 2.5 + Math.random() * 2.5; } }
-          else { blinkT -= dt; if (blinkT <= 0) blinkP = 0.01; }
-          if (hopY < 0 || hopVy !== 0) {
-            hopVy += 880 * dt; hopY += hopVy * dt;
-            if (hopY >= 0) { hopY = 0; if (hopVy > 95) { hopVy = -hopVy * 0.2; squash = 1.15; } else hopVy = 0; }
-          }
-          squash += (1 - squash) * Math.min(1, dt * 11);
-          if (happyT > 0) happyT = Math.max(0, happyT - dt);
-          if (wingT > 0) wingT = Math.max(0, wingT - dt);
-          lilyVel += (-lilyTilt * 20 - lilyVel * 4.5) * dt; lilyTilt += lilyVel * dt;
           for (var i = 0; i < rings.length; i++) { rings[i].life -= dt; rings[i].r = 8 + rings[i].maxR * (1 - Math.pow(Math.max(0, rings[i].life / rings[i].maxLife), 2)); }
           rings = rings.filter(function (rg) { return rg.life > 0; });
           for (var i = 0; i < splashes.length; i++) { splashes[i].x += splashes[i].vx * dt; splashes[i].y += splashes[i].vy * dt; splashes[i].vy += 420 * dt; splashes[i].life -= dt; }
@@ -3021,64 +3074,11 @@
         }
         function render() {
           ctx.clearRect(0, 0, W, H);
-          var waterY = H * 0.65, s = Math.max(0.85, Math.min(1.45, Math.min(W / 320, H / 235)));
-          // Warm sunlit pond water (flat clean toy colors, zero gradients!)
-          ctx.fillStyle = '#FFE99D'; ctx.fillRect(0, 0, W, waterY);
-          ctx.fillStyle = '#7DC4FF'; ctx.fillRect(0, waterY, W, H - waterY);
-          ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(0, waterY); ctx.lineTo(W, waterY); ctx.stroke();
-
-          // Clean calm pond lilypads
-          [[W * 0.20, waterY + 18, 28 * s, lilyTilt * 0.2], [W * 0.80, waterY + 24, 22 * s, -lilyTilt * 0.14]].forEach(function (lp) {
-            ctx.save(); ctx.translate(lp[0], lp[1]); ctx.rotate(lp[3]);
-            ctx.fillStyle = '#B8F33D'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.2;
-            ctx.beginPath(); ctx.moveTo(0, 0); ctx.ellipse(0, 0, lp[2], lp[2] * 0.36, 0, 0.35, Math.PI * 1.9); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
-          });
-          // Soft water ripples
           for (var i = 0; i < rings.length; i++) {
             var rg = rings[i]; ctx.save(); ctx.globalAlpha = Math.max(0, rg.life / rg.maxLife);
-            ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.5;
-            ctx.beginPath(); ctx.ellipse(rg.x, rg.y, rg.r, rg.r * 0.32, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+            ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.ellipse(rg.x, rg.y, rg.r, rg.r * 0.34, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
           }
-
-          // Polished, anatomically smooth 2.5D Duck
-          var breath = reduced ? 0 : Math.sin(t * 2.1), dx = W * 0.5, dy = waterY + 2 * s + hopY + (reduced ? 0 : Math.sin(t * 2.1) * 2);
-          ctx.fillStyle = '#539BE0'; ctx.beginPath(); ctx.ellipse(dx, waterY + 8, Math.max(24, (44 + hopY * 0.12) * s), 8 * s, 0, 0, Math.PI * 2); ctx.fill();
-
-          ctx.save(); ctx.translate(dx, dy); ctx.scale(s * squash * (1 - breath * 0.015), s * (2 - squash) * (1 + breath * 0.022));
-          // Smooth continuous duck silhouette (body + curved S-neck + round head)
-          ctx.fillStyle = '#F5C400'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.6;
-          ctx.beginPath();
-          ctx.moveTo(-46, -14); ctx.quadraticCurveTo(-54, -28, -38, -26);
-          ctx.bezierCurveTo(-18, -24, -14, -36, -14, -52);
-          ctx.bezierCurveTo(-14, -84, 34, -86, 36, -54);
-          ctx.bezierCurveTo(36, -34, 44, -24, 44, -8);
-          ctx.bezierCurveTo(44, 12, -40, 14, -46, -14);
-          ctx.closePath(); ctx.fill(); ctx.stroke();
-          // Warm shaded chest contour
-          ctx.fillStyle = '#FFE066'; ctx.beginPath(); ctx.ellipse(4, -12, 26, 13, 0, 0, Math.PI * 2); ctx.fill();
-          // Sculpted wing with layered feather curve
-          var flap = wingT > 0 ? Math.sin(t * 32) * 0.42 : (reduced ? 0 : Math.sin(t * 2.1) * 0.04);
-          ctx.save(); ctx.translate(-6, -14); ctx.rotate(flap);
-          ctx.fillStyle = '#E5AE00'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.2;
-          ctx.beginPath(); ctx.moveTo(-22, 0); ctx.bezierCurveTo(-8, -12, 20, -8, 22, 4); ctx.bezierCurveTo(16, 14, -14, 12, -22, 0); ctx.fill(); ctx.stroke();
-          ctx.restore();
-          // Sculpted orange bill + smile + nostril dot
-          ctx.fillStyle = '#FF8C32'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.3;
-          ctx.beginPath(); ctx.moveTo(26, -54); ctx.quadraticCurveTo(56, -53, 52, -43); ctx.quadraticCurveTo(38, -38, 24, -43); ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#111318'; ctx.beginPath(); ctx.arc(41, -49, 1.5, 0, Math.PI * 2); ctx.fill();
-          // Natural glossy eyes (tracking + blinking)
-          var bScale = blinkP > 0 ? Math.max(0.1, Math.abs(Math.cos(blinkP * Math.PI))) : 1;
-          [2, 20].forEach(function (ex) {
-            var ey = -60;
-            if (happyT > 0) {
-              ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(ex, ey + 2, 4.5, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
-            } else {
-              ctx.save(); ctx.translate(ex, ey); ctx.scale(1, bScale);
-              ctx.fillStyle = '#111318'; ctx.beginPath(); ctx.arc(lookX * 0.45, lookY * 0.45, 4.8, 0, Math.PI * 2); ctx.fill();
-              ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(lookX * 0.45 + 1.5, lookY * 0.45 - 1.6, 1.8, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-            }
-          });
-          ctx.restore();
           for (var i = 0; i < splashes.length; i++) {
             var sp = splashes[i]; ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 1.5;
             ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -3089,10 +3089,10 @@
           if (active) { update(dt); render(); raf = requestAnimationFrame(frame); } else raf = null;
         }
         function init() {
-          canvas = el('homeDuckCanvas'); if (!canvas) return; ctx = canvas.getContext('2d'); resize();
-          var h = el('screenHome');
-          if (h) { h.addEventListener('pointermove', function (e) { track(e.clientX, e.clientY); }); h.addEventListener('pointerdown', function (e) { track(e.clientX, e.clientY); }); }
-          canvas.addEventListener('pointerdown', function (e) { track(e.clientX, e.clientY); onTap(e.clientX, e.clientY); });
+          stage = el('duckStage'); img = el('homeDuckImg'); canvas = el('homeDuckCanvas');
+          if (!stage || !canvas) return;
+          ctx = canvas.getContext('2d'); resize();
+          stage.addEventListener('pointerdown', function (e) { onTap(e.clientX, e.clientY); });
           last = performance.now(); raf = requestAnimationFrame(frame);
         }
         return { init: init, resize: resize, setActive: setActive, setReduced: setReduced };
@@ -3108,8 +3108,7 @@
       }
 
       function applySettings() {
-        var applied = DeviceManager.apply(Store.data.deviceMode);
-        el('homeDeviceTag').textContent = DeviceManager.label(applied).toUpperCase() + ' LAYOUT';
+        var applied = RatioManager.apply(Store.data.aspectRatio);
         Sound.setMuted(Store.data.muted); Sound.setHaptics(Store.data.haptics);
         el('homeSoundBtn').innerHTML = Store.data.muted ? Icons.soundOff(20) : Icons.soundOn(20);
         el('setSoundBtn').textContent = Store.data.muted ? 'Sound: Off' : 'Sound: On';
@@ -3118,21 +3117,29 @@
         document.body.classList.toggle('reduced-motion', !!Store.data.reducedMotion);
         HomeDuckScene.setReduced(!!Store.data.reducedMotion);
         el('setMotionBtn').textContent = Store.data.reducedMotion ? 'Motion: Reduced' : 'Motion: Full';
-        document.querySelectorAll('#settingsDeviceRow .device-opt').forEach(function (b) {
-          b.classList.toggle('selected', b.getAttribute('data-dev') === (Store.data.deviceMode || applied));
+        document.querySelectorAll('#settingsRatioRow .device-opt').forEach(function (b) {
+          b.classList.toggle('selected', b.getAttribute('data-ratio') === applied);
         });
+      }
+
+      function getDailyPlaysCount(dateKey) {
+        if (!Store.data.dailyPlays) Store.data.dailyPlays = {};
+        var n = Store.data.dailyPlays[dateKey] || 0;
+        if (Store.data.dailyScores[dateKey] !== undefined && n < 1) n = 1;
+        return n;
       }
 
       function updateDailyLabels() {
         var info = ServerClock.nowInfo();
         session.dailyKey = info.dateKey; session.dailyIstDay = info.istDay;
         var dScore = Store.data.dailyScores[info.dateKey];
+        var used = getDailyPlaysCount(info.dateKey);
         if (dScore !== undefined) {
-          el('dailyStateBadge').textContent = 'DONE · ' + dScore;
-          el('dailyScorePreview').textContent = 'Resets ' + ServerClock.formatCountdown(info.msLeft) + ' IST · Tap for Ad Replay';
+          el('dailyStateBadge').textContent = used >= MAX_DAILY_PLAYS ? ('3/3 · ' + dScore) : (used + '/3 · ' + dScore);
+          el('dailyScorePreview').textContent = used >= MAX_DAILY_PLAYS ? ('Max 3 plays done · Resets ' + ServerClock.formatCountdown(info.msLeft) + ' IST') : ('Same 5 Tasks · ' + (MAX_DAILY_PLAYS - used) + ' Ad Replays Left');
         } else {
           el('dailyStateBadge').textContent = ServerClock.formatCountdown(info.msLeft);
-          el('dailyScorePreview').textContent = '5 Global Trials · 1st Run Ranks';
+          el('dailyScorePreview').textContent = '5 Global Trials · 1st Run Ranks (3/Day Max)';
         }
       }
 
@@ -3306,8 +3313,15 @@
           session.dailyKey = info.dateKey; session.dailyIstDay = info.istDay;
           if (Store.data.dailyScores[info.dateKey] !== undefined) {
             var rk = Store.data.dailyRanks[info.dateKey];
+            var used = getDailyPlaysCount(info.dateKey);
+            var adLeft = Math.max(0, MAX_DAILY_PLAYS - used);
             el('dailyLockScore').textContent = Store.data.dailyScores[info.dateKey];
             el('dailyLockRankLine').textContent = rk ? ('RANK #' + rk.rank + ' OF ' + rk.totalPlayers + ' PLAYERS') : 'OFFICIAL SCORE LOCKED FOR TODAY';
+            el('dailyPlaysLeftLine').textContent = adLeft > 0 ? (adLeft + ' OF 2 AD REPLAYS LEFT TODAY') : 'DAILY LIMIT REACHED (3 OF 3 PLAYS USED)';
+            var btn = el('watchAdReplayBtn');
+            btn.disabled = adLeft <= 0;
+            btn.style.opacity = adLeft <= 0 ? '0.45' : '1';
+            btn.textContent = adLeft > 0 ? ('Watch Ad & Play Again (' + adLeft + ' left)') : 'Come Back Tomorrow (IST)';
             el('dailyLockModal').classList.add('show');
             return;
           }
@@ -3317,6 +3331,12 @@
 
       function launchDailyRun(isPractice) {
         session.kind = 'daily'; session.dailyPractice = !!isPractice;
+        if (!Store.data.dailyPlays) Store.data.dailyPlays = {};
+        if (isPractice) {
+          Store.data.dailyPlays[session.dailyKey] = Math.min(MAX_DAILY_PLAYS, getDailyPlaysCount(session.dailyKey) + 1);
+          Store.save();
+          updateDailyLabels();
+        }
         session.dailyTrials = DailyBuilder.buildTrials(session.dailyKey);
         session.dailyStep = 0; session.dailyTotal = 0;
         loadDailyStep();
@@ -3412,7 +3432,11 @@
               el('resultRankNote').textContent = 'PRACTICE REPLAY';
             } else {
               var tKey = session.dailyKey || ServerClock.nowInfo().dateKey;
-              Store.data.dailyScores[tKey] = avg; Store.save();
+              Store.data.dailyScores[tKey] = avg;
+              if (!Store.data.dailyPlays) Store.data.dailyPlays = {};
+              Store.data.dailyPlays[tKey] = Math.max(1, Store.data.dailyPlays[tKey] || 0);
+              Store.save();
+              updateDailyLabels();
               el('resultHeadline').textContent = 'Daily Challenge Complete!';
               el('resultDetail').textContent = '5-game average: ' + avg + ' / 1000';
               el('resultRankNote').textContent = 'SUBMITTING SERVER RANK...';
@@ -3474,27 +3498,22 @@
         el('setMotionBtn').onclick = function () { Store.data.reducedMotion = !Store.data.reducedMotion; Store.save(); applySettings(); Sound.tap(); };
         el('settingsTutorialBtn').onclick = function () { Sound.tap(); el('settingsModal').classList.remove('show'); startTutorialSequence(0); };
 
-        document.querySelectorAll('#settingsDeviceRow .device-opt').forEach(function (b) {
+        document.querySelectorAll('#settingsRatioRow .device-opt').forEach(function (b) {
           b.onclick = function () {
-            Sound.tap(); Store.data.deviceMode = b.getAttribute('data-dev'); Store.save();
-            applySettings(); HomeDuckScene.resize(); renderHome();
+            Sound.tap(); Store.data.aspectRatio = b.getAttribute('data-ratio'); Store.save();
+            applySettings(); HomeDuckScene.resize(); GameEngine.resize(); renderHome();
           };
         });
 
-        // Device Picker Modal on very first launch
-        var detected = DeviceManager.detect();
-        var pendingDev = Store.data.deviceMode || detected;
-        el('deviceDetectPill').textContent = 'DETECTED: ' + DeviceManager.label(detected).toUpperCase();
-        document.querySelectorAll('#deviceModalChoices .device-opt').forEach(function (b) {
-          b.classList.toggle('selected', b.getAttribute('data-dev') === pendingDev);
-          b.onclick = function () {
-            Sound.tap(); pendingDev = b.getAttribute('data-dev');
-            document.querySelectorAll('#deviceModalChoices .device-opt').forEach(function (x) { x.classList.toggle('selected', x === b); });
-          };
-        });
-        el('confirmDeviceBtn').onclick = function () {
-          Sound.win(1); Store.data.deviceMode = pendingDev; Store.save();
-          applySettings(); el('deviceModal').classList.remove('show'); HomeDuckScene.resize(); renderHome();
+        // First-time Startup Tutorial Offer
+        el('startTutorialOfferBtn').onclick = function () {
+          Sound.win(1); Store.data.tutorialPromptShown = true; Store.save();
+          el('tutorialOfferModal').classList.remove('show');
+          startTutorialSequence(0);
+        };
+        el('skipTutorialOfferBtn').onclick = function () {
+          Sound.tap(); Store.data.tutorialPromptShown = true; Store.save();
+          el('tutorialOfferModal').classList.remove('show');
         };
 
         // Google Sync & Daily Ad Retry
@@ -3548,7 +3567,9 @@
 
         renderHome();
         showScreen('screenHome');
-        if (!Store.data.deviceMode) setTimeout(function () { el('deviceModal').classList.add('show'); }, 950);
+        if (!Store.data.tutorialDone && !Store.data.tutorialPromptShown) {
+          setTimeout(function () { el('tutorialOfferModal').classList.add('show'); }, 950);
+        }
         setTimeout(function () { el('loadFill').style.width = '100%'; }, 60);
         setTimeout(function () { el('splashScreen').classList.add('done'); }, 880);
       }

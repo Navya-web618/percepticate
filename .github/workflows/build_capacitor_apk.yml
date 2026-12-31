@@ -28,13 +28,20 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install Capacitor & generate Android project
+      - name: Install Capacitor & AdMob Plugin
         run: |
           npm install
           npx cap add android
           npx cap sync android
 
-      - name: Build Debug APK (ready to install & share on WhatsApp)
+      - name: Configure AdMob Test App ID in AndroidManifest.xml
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "com.google.android.gms.ads.APPLICATION_ID" "$MANIFEST"; then
+            sed -i 's|</application>|    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/>\n    </application>|' "$MANIFEST"
+          fi
+
+      - name: Build Debug APK (with AdMob SDK wired)
         run: |
           cd android
           chmod +x gradlew

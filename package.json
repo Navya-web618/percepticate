@@ -2,11 +2,12 @@
   "name": "percepticate-app",
   "version": "1.0.0",
   "private": true,
-  "description": "PERCEPTICATE mobile wrapper for instant Android APK cloud builds",
+  "description": "PERCEPTICATE mobile wrapper for instant Android APK cloud builds with AdMob",
   "scripts": {
     "cap:sync": "npx cap sync android"
   },
   "dependencies": {
+    "@capacitor-community/admob": "^6.0.0",
     "@capacitor/android": "^6.1.2",
     "@capacitor/core": "^6.1.2"
   },
