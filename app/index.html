@@ -1433,12 +1433,12 @@
       { mode: 'slingshot', name: 'Cliff Slingshot', skill: 'Power', prompt: 'Pull Golf-Battle meter & stop near H edge', demoHint: 'Pull back to charge power bar and release near H', tutorialSpec: { id: 'tut_sling', mode: 'slingshot', title: 'Cliff Slingshot', surface: 'clay', edgePct: 0.80, prompt: 'Pull slider & stop inside cliff H!' } },
       { mode: 'tipping', name: 'Cliff Tipping', skill: 'Balance', prompt: 'Slide object close to edge—dont fall!', demoHint: 'Drag right near the edge; close falls still score', tutorialSpec: { id: 'tut_tip', mode: 'tipping', title: 'Cliff Tipping', shape: 'mug', seed: 5, prompt: 'Slide mug near edge, then Test!' } },
       { mode: 'pendulum', name: 'Pendulum Snip', skill: 'Timing', prompt: 'Tap to cut rope into the basket', demoHint: 'Tap right before the swing crosses over the basket', tutorialSpec: { id: 'tut_pend', mode: 'pendulum', title: 'Pendulum Snip', basketPct: 0.66, swingSpeed: 2.3, prompt: 'Tap to drop bob into basket' } },
-      { mode: 'gravityDrop', name: 'Blind Drop', skill: 'Timing', prompt: 'Tap right when hidden ball hits floor', demoHint: 'Feel the gravity rhythm behind the curtain & tap', tutorialSpec: { id: 'tut_drop', mode: 'gravityDrop', title: 'Blind Drop', gravMult: 1.0, prompt: 'Tap the exact landing beat' } },
+      { mode: 'gravityDrop', name: 'Blind Drop', skill: 'Timing', prompt: 'Wait for drop, then tap at floor beat', demoHint: 'Wait for 3-2-1 drop, count behind curtain & tap hit', tutorialSpec: { id: 'tut_drop', mode: 'gravityDrop', title: 'Blind Drop', gravMult: 1.0, prompt: 'Wait for drop, then tap floor beat!' } },
       { mode: 'balance', name: 'Fulcrum Scale', skill: 'Balancing', prompt: 'Slide pivot toward heavy weight to level beam', demoHint: 'Move the triangle closer to the heavier block', tutorialSpec: { id: 'tut_bal', mode: 'balance', title: 'Fulcrum Scale', leftMass: 2.4, rightMass: 1.2, prompt: 'Slide pivot & Test Balance' } },
       { mode: 'pool', name: 'Pool Break', skill: 'Angles', prompt: 'Drag green ring where target ball stops', demoHint: 'Estimate deflection angle & distance after impact', tutorialSpec: { id: 'tut_pool', mode: 'pool', title: 'Pool Break', aimOffset: 10, prompt: 'Place ring where ball stops' } },
-      { mode: 'orbit', name: 'Orbit Sling', skill: 'Timing', prompt: 'Tap to release probe through green gate', demoHint: 'Release when tangent points straight at the ring', tutorialSpec: { id: 'tut_orbit', mode: 'orbit', title: 'Orbit Sling', gatePct: 0.36, orbitSpeed: 2.3, prompt: 'Tap to fling probe through ring' } },
-      { mode: 'pouring', name: 'Liquid Pour', skill: 'Pouring', prompt: 'Hold to tilt beaker & fill to target line', demoHint: 'Hold anywhere to pour; release right at the dashed line', tutorialSpec: { id: 'tut_pour', mode: 'pouring', title: 'Liquid Pour', targetFill: 0.62, pourSpeed: 0.36, prompt: 'Hold to pour to target line' } },
-      { mode: 'pathDraw', name: 'Path Draw', skill: 'Drawing Paths', prompt: 'Draw a clean path around blocks to the flag', demoHint: 'Trace around obstacles in one smooth stroke to the flag', tutorialSpec: { id: 'tut_path', mode: 'pathDraw', title: 'Path Draw', layout: 0, speed: 240, prompt: 'Draw path around blocks to flag!' } }
+      { mode: 'orbit', name: 'Orbit Sling', skill: 'Timing', prompt: 'Tap to release probe through warp gate', demoHint: 'Release when rocket tangent points straight at the ring', tutorialSpec: { id: 'tut_orbit', mode: 'orbit', title: 'Orbit Sling', gatePct: 0.36, orbitSpeed: 2.3, prompt: 'Tap to fling rocket through gate' } },
+      { mode: 'pouring', name: 'Liquid Pour', skill: 'Pouring', prompt: 'Hold to tilt pitcher & fill to target line', demoHint: 'Hold anywhere to pour; release right at the dashed line', tutorialSpec: { id: 'tut_pour', mode: 'pouring', title: 'Liquid Pour', targetFill: 0.62, pourSpeed: 0.36, prompt: 'Hold to pour to target line' } },
+      { mode: 'pathDraw', name: 'Ink Coaster', skill: 'Ramp Physics', prompt: 'Draw a ramp track to roll marble into cup', demoHint: 'Draw a smooth coaster ramp under the marble into the goal cup', tutorialSpec: { id: 'tut_path', mode: 'pathDraw', title: 'Ink Coaster', layout: 0, speed: 240, prompt: 'Draw ramp track into the goal cup!' } }
     ];
 
     var TutorialRegistry = {
@@ -1531,8 +1531,8 @@
         } else {
           lvl.layout = Math.floor(r() * 4);
           lvl.speed = 235 + w * 24 + r() * 35;
-          lvl.title = 'Path Draw #' + num;
-          lvl.prompt = 'Draw route around blocks to flag';
+          lvl.title = 'Ink Coaster #' + num;
+          lvl.prompt = 'Draw coaster ramp into goal cup';
         }
         return lvl;
       }
@@ -1629,7 +1629,7 @@
           if (mode === 'pool') return { id: tag, mode: 'pool', title: 'Daily Pool Break', aimOffset: (rand() - 0.5) * 24, prompt: 'Predict green ball stop' };
           if (mode === 'orbit') return { id: tag, mode: 'orbit', title: 'Daily Orbit', gatePct: 0.28 + rand() * 0.46, orbitSpeed: 2.5 + rand() * 0.5, prompt: 'Fling probe through ring' };
           if (mode === 'pouring') { var tf = Number((0.38 + rand() * 0.42).toFixed(2)); return { id: tag, mode: 'pouring', title: 'Daily Liquid Pour', targetFill: tf, pourSpeed: 0.36 + rand() * 0.1, prompt: 'Pour to ' + Math.round(tf * 100) + '% line' }; }
-          return { id: tag, mode: 'pathDraw', title: 'Daily Path Draw', layout: Math.floor(rand() * 4), speed: 255 + rand() * 45, prompt: 'Draw route around blocks' };
+          return { id: tag, mode: 'pathDraw', title: 'Daily Ink Coaster', layout: Math.floor(rand() * 4), speed: 255 + rand() * 45, prompt: 'Draw ramp into goal cup' };
         });
       }
     };
@@ -1689,21 +1689,18 @@
       }
       function setPaused(p) { paused = !!p; }
       function triggerDemo() {
-        if (!state.finished) { state.demoActive = true; state.demoTimer = 0; state.userInteracted = false; Sound.tap(); }
+        if (!state.finished) {
+          state.demoActive = true; state.demoTimer = 0; state.userInteracted = false;
+          setupCurrentMode(state.level);
+          Sound.tap();
+        }
       }
 
-      function loadLevel(lvl) {
-        resize();
-        state.level = lvl; state.mode = lvl.mode; state.finished = false;
-        state.shake = 0; state.particles = []; state.rings = []; state.popups = [];
-        state.outcomeAnim = null;
-        state.userInteracted = false;
-        state.demoActive = !!(lvl.isTutorial || lvl.autoDemo);
-        state.demoTimer = 0;
-        state.dragging = false; state.dragStart = null; state.dragEnd = null; paused = false;
+      function setupCurrentMode(lvl) {
+        var m = lvl.mode;
+        state.dragging = false; state.dragStart = null; state.dragEnd = null;
         if (callbacks.onActionButton) callbacks.onActionButton(false, '');
         if (callbacks.onWarning) callbacks.onWarning('');
-        var m = lvl.mode;
         if (m === 'slice') setupSlice(lvl);
         else if (m === 'projectile') setupProjectile(lvl);
         else if (m === 'mirror') setupMirror(lvl);
@@ -1716,6 +1713,27 @@
         else if (m === 'orbit') setupOrbit(lvl);
         else if (m === 'pouring') setupPouring(lvl);
         else if (m === 'pathDraw') setupPathDraw(lvl);
+      }
+
+      function endDemo() {
+        if (!state.demoActive) return;
+        state.demoActive = false; state.demoTimer = 0;
+        setupCurrentMode(state.level);
+        addPopup(W * 0.5, H * 0.42, 'YOUR TURN!', '#2F5BFF');
+        Sound.tap();
+        if (callbacks.onDemoDone) callbacks.onDemoDone(state.mode);
+      }
+
+      function loadLevel(lvl) {
+        resize();
+        state.level = lvl; state.mode = lvl.mode; state.finished = false;
+        state.shake = 0; state.particles = []; state.rings = []; state.popups = [];
+        state.outcomeAnim = null;
+        state.userInteracted = false;
+        state.demoActive = !!(lvl.isTutorial || lvl.autoDemo);
+        state.demoTimer = 0;
+        paused = false;
+        setupCurrentMode(lvl);
         if (!rafId) { lastTime = performance.now(); rafId = requestAnimationFrame(loop); }
       }
 
@@ -1860,11 +1878,15 @@
       }
 
       function setupGravityDrop(lvl) {
-        var floorY = H - 34, startY = 66, g = 720 * (lvl.gravMult || 1.0);
+        var floorY = H - 34, startY = 74, g = 720 * (lvl.gravMult || 1.0);
         var exactTime = Math.sqrt((2 * (floorY - 14 - startY)) / g);
-        state.gDrop = { x: W * 0.5, y: startY, startY: startY, floorY: floorY, r: 14, vy: 0, g: g, gm: lvl.gravMult || 1.0, curtainTop: H * 0.44, curtainOpen: 0, t: 0, exactTime: exactTime, tapped: false };
-        Sound.launch();
-        if (callbacks.onMeter) callbacks.onMeter('GRAVITY ' + (lvl.gravMult || 1.0) + 'X', 'TAP AT IMPACT BEAT', 'MS OFF');
+        state.gDrop = {
+          x: W * 0.5, y: startY, startY: startY, floorY: floorY, r: 14,
+          vy: 0, g: g, gm: lvl.gravMult || 1.0,
+          curtainTop: H * 0.44, curtainOpen: 0,
+          prepTimer: 1.55, dropped: false, t: 0, exactTime: exactTime, tapped: false
+        };
+        if (callbacks.onMeter) callbacks.onMeter('GRAVITY ' + (lvl.gravMult || 1.0) + 'X', 'GET READY FOR DROP...', 'WAIT FOR CLAMP');
       }
 
       function setupBalance(lvl) {
@@ -1876,15 +1898,17 @@
 
       function setupPool(lvl) {
         var pad = 26, target = { x: W * 0.46, y: H * 0.48, vx: 0, vy: 0, r: 15 }, cue = { x: 66, y: target.y + (lvl.aimOffset || 12), vx: 380, vy: 0, r: 15 };
-        state.pool = { pad: pad, phase: 'APPROACH', cue: cue, target: target, pin: { x: W * 0.76, y: H * 0.48 }, trail: [], impacted: false };
-        Sound.launch();
+        state.pool = { pad: pad, phase: 'APPROACH', cue: cue, target: target, pin: { x: W * 0.76, y: H * 0.48 }, trail: [], cueTrail: [], railFlash: 0, impacted: false };
+        if (!state.demoActive) Sound.launch();
         if (callbacks.onMeter) callbacks.onMeter('POOL BREAK', 'WATCH CUE BALL', 'PIXELS OFF');
       }
 
       function setupOrbit(lvl) {
         var px = W * 0.34, py = H * 0.54, R = Math.min(72, W * 0.2), gx = W - 46, gy = Math.max(84, Math.min(H - 84, H * (lvl.gatePct || 0.36)));
-        state.orb = { px: px, py: py, R: R, angle: Math.PI * 0.85, omega: lvl.orbitSpeed || 2.5, gx: gx, gy: gy, released: false, x: px + Math.cos(Math.PI * 0.85) * R, y: py + Math.sin(Math.PI * 0.85) * R, vx: 0, vy: 0, trail: [], minDist: 9999, gateSpin: 0 };
-        if (callbacks.onMeter) callbacks.onMeter('ORBIT', 'TAP TO RELEASE', 'GATE MISS');
+        var stars = [];
+        for (var i = 0; i < 36; i++) stars.push({ x: (Math.sin(i * 19.3) * 0.5 + 0.5) * W, y: (Math.cos(i * 7.7) * 0.5 + 0.5) * H, r: 0.8 + (i % 3) * 0.6, p: i });
+        state.orb = { px: px, py: py, R: R, angle: Math.PI * 0.85, omega: lvl.orbitSpeed || 2.5, gx: gx, gy: gy, released: false, x: px + Math.cos(Math.PI * 0.85) * R, y: py + Math.sin(Math.PI * 0.85) * R, vx: 0, vy: 0, trail: [], minDist: 9999, gateSpin: 0, stars: stars };
+        if (callbacks.onMeter) callbacks.onMeter('ORBIT SLING', 'TAP TO FLING ROCKET', 'GATE MISS');
       }
 
       // 11. POURING SKILL
@@ -1893,27 +1917,39 @@
         state.pour = {
           pouring: false, finishedPour: false,
           tilt: 0, fill: 0, target: target, speed: lvl.pourSpeed || 0.36,
-          wave: 0, waveVel: 0, overflow: false, streamP: 0, bubbles: []
+          wave: 0, waveVel: 0, overflow: false, streamP: 0, bubbles: [], splashes: []
         };
         if (callbacks.onMeter) callbacks.onMeter('LIQUID POUR', 'TARGET ' + Math.round(target * 100) + '%', 'HOLD TO POUR');
       }
 
-      // 12. PATH DRAWING SKILL
+      // 12. REVAMPED PATH DRAW: GRAVITY INK COASTER
       function setupPathDraw(lvl) {
         var lIdx = (lvl.layout || 0) % 4;
-        var obs = [];
-        if (lIdx === 0) obs = [{ x: W * 0.44, y: H * 0.42, w: 72, h: 90 }];
-        else if (lIdx === 1) obs = [{ x: W * 0.36, y: H * 0.34, w: 46, h: 120 }, { x: W * 0.62, y: H * 0.56, w: 46, h: 120 }];
-        else if (lIdx === 2) obs = [{ x: W * 0.50, y: H * 0.32, w: 96, h: 42 }, { x: W * 0.50, y: H * 0.64, w: 96, h: 42 }];
-        else obs = [{ x: W * 0.35, y: H * 0.52, w: 54, h: 86 }, { x: W * 0.66, y: H * 0.36, w: 54, h: 86 }];
+        var start = { x: 48, y: H * 0.25 };
+        var goal = { x: W - 54, y: H * (lIdx === 2 ? 0.56 : 0.72) };
+        var obs = [], stars = [];
+        if (lIdx === 0) {
+          obs = [{ x: W * 0.52, y: H * 0.62, w: 46, h: 120 }];
+          stars = [{ x: W * 0.34, y: H * 0.44, hit: false }, { x: W * 0.66, y: H * 0.38, hit: false }];
+        } else if (lIdx === 1) {
+          obs = [{ x: W * 0.38, y: H * 0.34, w: 44, h: 110 }, { x: W * 0.66, y: H * 0.66, w: 44, h: 110 }];
+          stars = [{ x: W * 0.38, y: H * 0.68, hit: false }, { x: W * 0.66, y: H * 0.34, hit: false }];
+        } else if (lIdx === 2) {
+          obs = [{ x: W * 0.52, y: H * 0.78, w: 120, h: 52 }];
+          stars = [{ x: W * 0.36, y: H * 0.50, hit: false }, { x: W * 0.68, y: H * 0.44, hit: false }];
+        } else {
+          obs = [{ x: W * 0.54, y: H * 0.24, w: 36, h: 110 }, { x: W * 0.54, y: H * 0.78, w: 36, h: 110 }];
+          stars = [{ x: W * 0.54, y: H * 0.51, hit: false }, { x: W * 0.76, y: H * 0.56, hit: false }];
+        }
         state.pathGame = {
-          start: { x: 52, y: H * 0.72 },
-          goal: { x: W - 52, y: H * 0.32 },
-          obstacles: obs,
-          pts: [], phase: 'DRAW', roverIdx: 0, roverDist: 0, roverPos: { x: 52, y: H * 0.72, angle: 0 },
-          speed: lvl.speed || 250, minGoalDist: 9999, hitObs: false, bounceTimer: 0
+          start: start, goal: goal, obstacles: obs, stars: stars,
+          pts: [], inkLen: 0, maxInk: Math.round(W * 1.55),
+          phase: 'DRAW',
+          ball: { x: start.x, y: start.y - 12, vx: 38, vy: 0, r: 12, squash: 1, spin: 0, trail: [], stallT: 0 },
+          ledgeSeg: { a: { x: 20, y: start.y + 4 }, b: { x: 78, y: start.y + 10 } },
+          starsGot: 0, minGoalDist: 9999
         };
-        if (callbacks.onMeter) callbacks.onMeter('PATH DRAW', 'TRACE ROUTE TO FLAG', 'AVOID BLOCKS');
+        if (callbacks.onMeter) callbacks.onMeter('INK COASTER', '100% INK', 'DRAW RAMP TO CUP');
       }
 
       function triggerPrimaryAction() {
@@ -2010,6 +2046,10 @@
       }
 
       function updateMode(dt) {
+        if (state.demoActive && !state.userInteracted) {
+          if (state.demoTimer >= 3.2) endDemo();
+          return;
+        }
         if (state.mode === 'slice') {
           if (state.sliceIntroTimer > 0) state.sliceIntroTimer = Math.max(0, state.sliceIntroTimer - dt);
           if (state.hasSliced && !state.finished) {
@@ -2172,7 +2212,15 @@
 
         if (state.mode === 'gravityDrop' && state.gDrop && !state.finished) {
           var gd = state.gDrop;
-          if (!gd.tapped) {
+          if (!gd.dropped) {
+            gd.prepTimer -= dt;
+            if (callbacks.onMeter) callbacks.onMeter('GRAVITY ' + gd.gm + 'X', 'DROP IN ' + Math.max(0, gd.prepTimer).toFixed(1) + 'S', 'WAIT...');
+            if (gd.prepTimer <= 0) {
+              gd.dropped = true; gd.t = 0; Sound.launch();
+              spawnBurst(gd.x, gd.startY, 10, '#F5B700', '#2F5BFF');
+              if (callbacks.onMeter) callbacks.onMeter('DROPPED!', 'COUNT BEHIND CURTAIN', 'TAP AT IMPACT!');
+            }
+          } else if (!gd.tapped) {
             gd.t += dt; gd.vy += gd.g * dt; gd.y += gd.vy * dt;
             if (gd.t > gd.exactTime + 1.4) { gd.tapped = true; finishGame(0, 'Too late—already hit the floor!', false); }
           } else { gd.curtainOpen = Math.min(1, gd.curtainOpen + dt * 4); }
@@ -2213,15 +2261,17 @@
               }
             } else {
               [pl.cue, pl.target].forEach(function (bb) {
-                if (bb.x < pl.pad + bb.r) { bb.x = pl.pad + bb.r; bb.vx = Math.abs(bb.vx) * 0.7; }
-                if (bb.x > W - pl.pad - bb.r) { bb.x = W - pl.pad - bb.r; bb.vx = -Math.abs(bb.vx) * 0.7; }
-                if (bb.y < pl.pad + 44 + bb.r) { bb.y = pl.pad + 44 + bb.r; bb.vy = Math.abs(bb.vy) * 0.7; }
-                if (bb.y > H - pl.pad - bb.r) { bb.y = H - pl.pad - bb.r; bb.vy = -Math.abs(bb.vy) * 0.7; }
+                if (bb.x < pl.pad + bb.r) { bb.x = pl.pad + bb.r; bb.vx = Math.abs(bb.vx) * 0.72; pl.railFlash = 0.25; }
+                if (bb.x > W - pl.pad - bb.r) { bb.x = W - pl.pad - bb.r; bb.vx = -Math.abs(bb.vx) * 0.72; pl.railFlash = 0.25; }
+                if (bb.y < pl.pad + 44 + bb.r) { bb.y = pl.pad + 44 + bb.r; bb.vy = Math.abs(bb.vy) * 0.72; pl.railFlash = 0.25; }
+                if (bb.y > H - pl.pad - bb.r) { bb.y = H - pl.pad - bb.r; bb.vy = -Math.abs(bb.vy) * 0.72; pl.railFlash = 0.25; }
                 var spd = Math.hypot(bb.vx, bb.vy);
                 if (spd > 6) { var ns = Math.max(0, spd - 240 * dt); bb.vx *= ns / spd; bb.vy *= ns / spd; }
                 else { bb.vx = 0; bb.vy = 0; }
               });
+              if (pl.railFlash > 0) pl.railFlash = Math.max(0, pl.railFlash - dt);
               pl.trail.push({ x: pl.target.x, y: pl.target.y });
+              pl.cueTrail.push({ x: pl.cue.x, y: pl.cue.y });
               if (Math.hypot(pl.target.vx, pl.target.vy) === 0) {
                 pl.phase = 'DONE';
                 var pxOff = Math.round(Math.hypot(pl.target.x - pl.pin.x, pl.target.y - pl.pin.y));
@@ -2261,6 +2311,7 @@
               pr.waveVel += (Math.sin(state.idlePhase * 18) * 18 - pr.wave * 32 - pr.waveVel * 4) * dt;
               if (Math.random() < 0.25) Sound.pour();
               if (Math.random() < 0.35) pr.bubbles.push({ x: W * 0.5 + (Math.random() - 0.5) * 44, y: 0.1 + Math.random() * 0.6, r: 2 + Math.random() * 3 });
+              if (Math.random() < 0.45) pr.splashes.push({ x: W * 0.5 + (Math.random() - 0.5) * 10, y: 0, vx: (Math.random() - 0.5) * 65, vy: -35 - Math.random() * 45, life: 0.32, r: 2.5 });
               if (pr.fill >= 1.02 && !pr.overflow) {
                 pr.overflow = true; pr.pouring = false; pr.finishedPour = true;
                 spawnBurst(W * 0.5, H * 0.34, 22, '#EF4444', '#2F5BFF');
@@ -2275,49 +2326,91 @@
           pr.wave += pr.waveVel * dt;
           for (var i = 0; i < pr.bubbles.length; i++) pr.bubbles[i].y += dt * 0.6;
           pr.bubbles = pr.bubbles.filter(function (bb) { return bb.y < 0.95; });
+          for (var i = 0; i < pr.splashes.length; i++) {
+            pr.splashes[i].x += pr.splashes[i].vx * dt;
+            pr.splashes[i].y += pr.splashes[i].vy * dt;
+            pr.splashes[i].vy += 220 * dt;
+            pr.splashes[i].life -= dt;
+          }
+          pr.splashes = pr.splashes.filter(function (sp) { return sp.life > 0; });
         }
 
-        // PATH DRAW UPDATE
+        // REVAMPED PATH DRAW: REAL GRAVITY COASTER & RAMP PHYSICS
         if (state.mode === 'pathDraw' && state.pathGame && !state.finished) {
           var pg = state.pathGame;
-          if (pg.phase === 'RUN') {
-            var segStep = pg.speed * dt;
-            while (segStep > 0 && pg.roverIdx + 1 < pg.pts.length) {
-              var a = pg.pts[pg.roverIdx], b = pg.pts[pg.roverIdx + 1];
-              var d = Math.hypot(b.x - a.x, b.y - a.y);
-              if (d <= 0.1) { pg.roverIdx++; continue; }
-              var rem = d - pg.roverDist;
-              if (segStep >= rem) { segStep -= rem; pg.roverIdx++; pg.roverDist = 0; }
-              else { pg.roverDist += segStep; segStep = 0; }
-              var pCur = pg.pts[pg.roverIdx], pNxt = pg.pts[Math.min(pg.pts.length - 1, pg.roverIdx + 1)];
-              var dd = Math.hypot(pNxt.x - pCur.x, pNxt.y - pCur.y) || 1;
-              var tRatio = pg.roverDist / dd;
-              pg.roverPos = {
-                x: pCur.x + (pNxt.x - pCur.x) * tRatio,
-                y: pCur.y + (pNxt.y - pCur.y) * tRatio,
-                angle: Math.atan2(pNxt.y - pCur.y, pNxt.x - pCur.x)
-              };
+          if (pg.phase === 'ROLL') {
+            var b = pg.ball, sub = 4, subDt = dt / sub, G = 680;
+            var allSegs = [{ a: pg.ledgeSeg.a, b: pg.ledgeSeg.b }];
+            for (var sIdx = 0; sIdx + 1 < pg.pts.length; sIdx++) allSegs.push({ a: pg.pts[sIdx], b: pg.pts[sIdx + 1] });
+
+            for (var step = 0; step < sub; step++) {
+              b.vy += G * subDt;
+              b.x += b.vx * subDt; b.y += b.vy * subDt;
+              for (var k = 0; k < allSegs.length; k++) {
+                var sg = allSegs[k], abx = sg.b.x - sg.a.x, aby = sg.b.y - sg.a.y;
+                var ab2 = abx * abx + aby * aby; if (ab2 < 0.1) continue;
+                var u = Math.max(0, Math.min(1, ((b.x - sg.a.x) * abx + (b.y - sg.a.y) * aby) / ab2));
+                var cx = sg.a.x + u * abx, cy = sg.a.y + u * aby;
+                var dx = b.x - cx, dy = b.y - cy, d = Math.hypot(dx, dy);
+                if (d < b.r + 2.5 && d > 0.001) {
+                  var nx = dx / d, ny = dy / d;
+                  b.x = cx + nx * (b.r + 2.5); b.y = cy + ny * (b.r + 2.5);
+                  var vn = b.vx * nx + b.vy * ny;
+                  if (vn < 0) {
+                    b.vx -= (1.16) * vn * nx; b.vy -= (1.16) * vn * ny;
+                    b.vx *= 0.996; b.vy *= 0.996;
+                  }
+                }
+              }
             }
-            var gd = Math.hypot(pg.roverPos.x - pg.goal.x, pg.roverPos.y - pg.goal.y);
+            b.spin += b.vx * 0.05 * dt;
+            b.squash += (1 - b.squash) * Math.min(1, dt * 10);
+            b.trail.push({ x: b.x, y: b.y }); if (b.trail.length > 42) b.trail.shift();
+
+            var gd = Math.hypot(b.x - pg.goal.x, b.y - pg.goal.y);
             if (gd < pg.minGoalDist) pg.minGoalDist = gd;
-            // Obstacle collision check
+
+            // Collect Stars
+            for (var si = 0; si < pg.stars.length; si++) {
+              var st = pg.stars[si];
+              if (!st.hit && Math.hypot(b.x - st.x, b.y - st.y) < b.r + 16) {
+                st.hit = true; pg.starsGot++; Sound.win(1);
+                spawnBurst(st.x, st.y, 16, '#F5B700', '#B8F33D');
+                addPopup(st.x, st.y - 16, '+STAR!', '#F5B700');
+              }
+            }
+
+            // Hazard blocks
             for (var o = 0; o < pg.obstacles.length; o++) {
               var ob = pg.obstacles[o];
-              if (pg.roverPos.x > ob.x - ob.w * 0.5 - 9 && pg.roverPos.x < ob.x + ob.w * 0.5 + 9 &&
-                  pg.roverPos.y > ob.y - ob.h * 0.5 - 9 && pg.roverPos.y < ob.y + ob.h * 0.5 + 9) {
-                pg.hitObs = true; pg.phase = 'DONE';
-                spawnBurst(pg.roverPos.x, pg.roverPos.y, 18, '#EF4444', '#111318');
-                Sound.thud(300);
-                finishGame(0, 'Crashed into an obstacle block!', false);
+              var rx = Math.max(ob.x - ob.w * 0.5, Math.min(b.x, ob.x + ob.w * 0.5));
+              var ry = Math.max(ob.y - ob.h * 0.5, Math.min(b.y, ob.y + ob.h * 0.5));
+              if (Math.hypot(b.x - rx, b.y - ry) < b.r - 1) {
+                pg.phase = 'DONE';
+                spawnBurst(b.x, b.y, 20, '#EF4444', '#111318'); Sound.thud(300);
+                finishGame(0, 'Crashed into hazard barrier!', false);
                 return;
               }
             }
-            if (pg.roverIdx >= pg.pts.length - 1 || gd <= 16) {
+
+            // Goal Cup Catch!
+            if (gd < 26) {
               pg.phase = 'DONE';
-              var miss = Math.round(Math.max(0, pg.minGoalDist - 6));
-              var score = Math.round(Math.max(0, 1000 - miss * 6.5));
-              if (callbacks.onMeter) callbacks.onMeter('ARRIVED', miss + ' PX FROM FLAG', score + ' PTS');
-              finishGame(score, miss < 14 ? 'Smooth clean route to the flag!' : ('Stopped ' + miss + ' px from flag'), score >= 550);
+              var starBonus = pg.stars.length ? Math.round((pg.starsGot / pg.stars.length) * 200) : 200;
+              var inkEff = Math.round(Math.max(0, 1 - pg.inkLen / pg.maxInk) * 100);
+              var score = Math.min(1000, 700 + starBonus + inkEff);
+              if (callbacks.onMeter) callbacks.onMeter('GOAL CUP!', pg.starsGot + '/' + pg.stars.length + ' STARS', score + ' PTS');
+              finishGame(score, 'Coaster Goal! Stars: ' + pg.starsGot + '/' + pg.stars.length, true);
+              return;
+            }
+
+            if (Math.hypot(b.vx, b.vy) < 16) b.stallT += dt; else b.stallT = 0;
+            if (b.y > H + 24 || b.x > W + 24 || b.x < -24 || b.stallT > 1.5) {
+              pg.phase = 'DONE';
+              var miss = Math.round(Math.max(0, pg.minGoalDist - 24));
+              var nearScore = miss < 140 ? Math.round(Math.max(0, 500 - miss * 3)) : 0;
+              Sound.fail();
+              finishGame(nearScore, b.stallT > 1.5 ? 'Marble stalled—draw a steeper drop!' : ('Missed goal cup by ' + miss + ' px'), false);
             }
           }
         }
@@ -2365,41 +2458,131 @@
         ctx.restore();
       }
 
-      // Looping animated "Video" gesture demos for ALL 12 games!
-      function renderGestureDemo() {
-        var t = (state.demoTimer % 2.2) / 2.2;
-        var sx = W * 0.3, sy = H * 0.5, ex = W * 0.7, ey = H * 0.5;
-        var m = state.mode, label = 'TRY THIS GESTURE';
-        if (m === 'slice') { sx = W * 0.18; sy = H * 0.30; ex = W * 0.82; ey = H * 0.65; label = 'SWIPE COMPLETELY THROUGH'; }
-        else if (m === 'projectile') { sx = W * 0.62; sy = H - 46; ex = sx; ey = sy; label = 'TAP LANDING SPOT'; }
-        else if (m === 'mirror') { var ang = -0.8 + t * 1.4; sx = state.mirrorPos.x + Math.cos(ang) * 62; sy = state.mirrorPos.y + Math.sin(ang) * 62; ex = sx; ey = sy; label = 'DRAG AROUND DIAL'; }
-        else if (m === 'slingshot') { sx = W * 0.52; sy = H * 0.55; ex = W * 0.22; ey = H * 0.55; label = 'PULL LEFT & RELEASE'; }
-        else if (m === 'tipping') { sx = W * 0.3; sy = H * 0.65; ex = W * 0.53; ey = H * 0.65; label = 'SLIDE NEAR EDGE'; }
-        else if (m === 'pendulum' || m === 'gravityDrop' || m === 'orbit') { sx = W * 0.5; sy = H * 0.58; ex = sx; ey = sy; label = 'TAP ON TIME!'; }
-        else if (m === 'balance') { sx = W * 0.5; sy = H * 0.62; ex = W * 0.35; ey = H * 0.62; label = 'SLIDE PIVOT TRIANGLE'; }
-        else if (m === 'pool') { sx = W * 0.72; sy = H * 0.48; ex = W * 0.78; ey = H * 0.38; label = 'DRAG GREEN RING'; }
-        else if (m === 'pouring') { sx = W * 0.5; sy = H * 0.55; ex = sx; ey = sy; label = 'PRESS & HOLD TO POUR'; }
-        else if (m === 'pathDraw') { sx = W * 0.16; sy = H * 0.70; ex = W * 0.84; ey = H * 0.32; label = 'TRACE AROUND BLOCKS'; }
-
-        var hx = sx + (ex - sx) * t, hy = sy + (ey - sy) * t;
-        if (m === 'pathDraw') hy -= Math.sin(t * Math.PI) * 95;
-        ctx.save();
-        if (sx !== ex || sy !== ey) {
-          ctx.setLineDash([6, 6]); ctx.strokeStyle = '#2F5BFF'; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.moveTo(sx, sy);
-          if (m === 'pathDraw') ctx.quadraticCurveTo(W * 0.48, H * 0.25, ex, ey);
-          else ctx.lineTo(ex, ey);
-          ctx.stroke(); ctx.setLineDash([]);
-        } else {
-          var pulse = (t * 2) % 1;
-          ctx.strokeStyle = '#2F5BFF'; ctx.lineWidth = 3; ctx.globalAlpha = 1 - pulse;
-          ctx.beginPath(); ctx.arc(hx, hy, 12 + pulse * 26, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+      // Video-style Animated Finger Tutorial Overlay (plays live preview BEFORE player's turn)
+      function drawCartoonHand(x, y, pressing) {
+        var sc = pressing ? 0.86 : 1.04;
+        ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+        if (pressing) {
+          ctx.strokeStyle = '#2F5BFF'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.stroke();
         }
-        // Stylized chunky pointer hand
-        ctx.fillStyle = '#F5B700'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.6;
-        ctx.beginPath(); ctx.arc(hx, hy, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Gloved pointing cartoon hand
+        ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(-4, -2); ctx.lineTo(-4, 20); ctx.arc(4, 22, 11, Math.PI, 0, true);
+        ctx.lineTo(15, 10); ctx.lineTo(8, 8); ctx.lineTo(8, -10);
+        ctx.arc(2, -10, 6, 0, Math.PI, true); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // Blue wrist cuff
+        ctx.fillStyle = '#2F5BFF';
+        ctx.fillRect(-5, 22, 18, 7); ctx.strokeRect(-5, 22, 18, 7);
+        ctx.restore();
+      }
+
+      function renderGestureDemo() {
+        var total = 3.2, u = Math.min(1, state.demoTimer / total), m = state.mode;
+        ctx.save();
+        ctx.fillStyle = '#111318';
+        ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(W * 0.5 - 122, 54, 244, 30, 15); else ctx.rect(W * 0.5 - 122, 54, 244, 30);
+        ctx.fill();
+        ctx.fillStyle = '#B8F33D'; ctx.font = '800 11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('TUTORIAL VIDEO · TAP TO PLAY NOW', W * 0.5, 73);
+        ctx.restore();
+
+        var hx = W * 0.5, hy = H * 0.55, pressing = false, hint = 'WATCH EXAMPLE';
+        ctx.save();
+        if (m === 'slice') {
+          var p = Math.max(0, Math.min(1, (u - 0.15) / 0.55));
+          hx = W * 0.18 + (W * 0.64) * p; hy = H * 0.30 + (H * 0.36) * p;
+          pressing = u > 0.15 && u < 0.72;
+          if (pressing || u >= 0.72) {
+            ctx.strokeStyle = '#B8F33D'; ctx.lineWidth = 4; ctx.setLineDash([6, 4]);
+            ctx.beginPath(); ctx.moveTo(W * 0.18, H * 0.30); ctx.lineTo(hx, hy); ctx.stroke(); ctx.setLineDash([]);
+          }
+          hint = 'SWIPE COMPLETELY THROUGH';
+        } else if (m === 'projectile') {
+          var p = Math.min(1, u / 0.7); hx = W * 0.64; hy = H - 44; pressing = u > 0.58 && u < 0.85;
+          ctx.setLineDash([5, 5]); ctx.strokeStyle = '#2F5BFF'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(46, H - 70); ctx.quadraticCurveTo(W * 0.38, 120, 46 + (hx - 46) * p, H - 40); ctx.stroke(); ctx.setLineDash([]);
+          hint = 'TAP WHERE BALL LANDS';
+        } else if (m === 'mirror') {
+          var ang = -0.9 + Math.min(1, u / 0.8) * 1.1;
+          hx = state.mirrorPos.x + Math.cos(ang) * 64; hy = state.mirrorPos.y + Math.sin(ang) * 64; pressing = u > 0.1 && u < 0.85;
+          hint = 'DRAG AROUND MIRROR DIAL';
+        } else if (m === 'slingshot') {
+          var pull = Math.sin(Math.min(1, u / 0.65) * Math.PI * 0.5);
+          hx = W * 0.48 - pull * 105; hy = H * 0.62; pressing = u > 0.1 && u < 0.68;
+          ctx.strokeStyle = '#B8F33D'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(W * 0.48, H * 0.62); ctx.lineTo(hx, hy); ctx.stroke();
+          hint = 'PULL POWER BAR & RELEASE';
+        } else if (m === 'tipping') {
+          var p = Math.min(1, u / 0.72); hx = W * 0.28 + (W * 0.24) * p; hy = H - 96; pressing = u > 0.1 && u < 0.75;
+          hint = 'SLIDE CLOSE TO CLIFF EDGE';
+        } else if (m === 'pendulum') {
+          hx = W * 0.55; hy = H * 0.46; pressing = u > 0.58 && u < 0.80;
+          hint = 'TAP RIGHT OVER BASKET TO SNIP';
+        } else if (m === 'gravityDrop') {
+          var gd = state.gDrop;
+          if (u < 0.35) {
+            ctx.fillStyle = '#F5B700'; ctx.font = '900 18px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('1. WAIT FOR DROP...', W * 0.5, gd.startY - 22);
+            hx = W * 0.5; hy = H * 0.70;
+          } else {
+            var fallP = Math.min(1, (u - 0.35) / 0.42);
+            var simY = gd.startY + (gd.floorY - gd.r - gd.startY) * (fallP * fallP);
+            ctx.globalAlpha = simY > gd.curtainTop ? 0.5 : 0.95;
+            ctx.fillStyle = '#F5B700'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(gd.x, simY, gd.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.globalAlpha = 1;
+            hx = W * 0.5; hy = gd.floorY - 12; pressing = u > 0.72 && u < 0.92;
+            if (pressing) {
+              ctx.fillStyle = '#B8F33D'; ctx.font = '900 15px sans-serif'; ctx.textAlign = 'center';
+              ctx.fillText('TAP ON HIT!', W * 0.5, gd.floorY - 34);
+            }
+          }
+          hint = 'COUNT BEHIND CURTAIN & TAP HIT';
+        } else if (m === 'balance') {
+          var p = Math.min(1, u / 0.75); hx = W * 0.5 - p * 46; hy = H * 0.62; pressing = u < 0.78;
+          hint = 'SLIDE TRIANGLE TOWARD HEAVY WEIGHT';
+        } else if (m === 'pool') {
+          var p = Math.min(1, u / 0.65); hx = W * 0.68 + p * 34; hy = H * 0.48 - p * 38; pressing = u < 0.7;
+          ctx.setLineDash([4, 4]); ctx.strokeStyle = '#B8F33D'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(state.pool.target.x, state.pool.target.y); ctx.lineTo(hx, hy); ctx.stroke(); ctx.setLineDash([]);
+          hint = 'DRAG GREEN RING TO STOP SPOT';
+        } else if (m === 'orbit') {
+          var ob = state.orb, ang = -0.3 + u * 2.1;
+          var rx = ob.px + Math.cos(ang) * ob.R, ry = ob.py + Math.sin(ang) * ob.R;
+          ctx.fillStyle = '#F5B700'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(rx, ry, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          hx = W * 0.62; hy = H * 0.65; pressing = u > 0.55 && u < 0.80;
+          hint = 'TAP WHEN ROCKET AIMS AT GATE';
+        } else if (m === 'pouring') {
+          hx = W * 0.5; hy = H * 0.65; pressing = u > 0.15 && u < 0.76;
+          hint = pressing ? 'KEEP HOLDING UNTIL LINE...' : 'RELEASE RIGHT AT TARGET!';
+        } else if (m === 'pathDraw') {
+          var pg = state.pathGame, p = Math.min(1, u / 0.62);
+          var c1x = pg.start.x, c1y = pg.start.y + 18, c2x = W * 0.46, c2y = H * 0.78, c3x = pg.goal.x - 16, c3y = pg.goal.y - 8;
+          ctx.strokeStyle = '#2F5BFF'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(c1x, c1y);
+          for (var s = 0.05; s <= p; s += 0.05) {
+            var bx = (1 - s) * (1 - s) * c1x + 2 * (1 - s) * s * c2x + s * s * c3x;
+            var by = (1 - s) * (1 - s) * c1y + 2 * (1 - s) * s * c2y + s * s * c3y;
+            ctx.lineTo(bx, by); hx = bx; hy = by;
+          }
+          ctx.stroke();
+          pressing = u > 0.05 && u < 0.65;
+          if (u >= 0.65) {
+            var rp = Math.min(1, (u - 0.65) / 0.3);
+            var rx = (1 - rp) * (1 - rp) * c1x + 2 * (1 - rp) * rp * c2x + rp * rp * c3x;
+            var ry = (1 - rp) * (1 - rp) * c1y + 2 * (1 - rp) * rp * c2y + rp * rp * c3y - 12;
+            ctx.fillStyle = '#F5B700'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(rx, ry, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          }
+          hint = 'DRAW SMOOTH COASTER RAMP INTO CUP';
+        }
+        drawCartoonHand(hx, hy, pressing);
         ctx.fillStyle = '#111318'; ctx.font = '800 12px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(label, W * 0.5, H - 14);
+        ctx.fillText(hint, W * 0.5, H - 12);
         ctx.restore();
       }
 
@@ -2612,14 +2795,48 @@
 
       function renderGravityDrop() {
         var gd = state.gDrop;
-        ctx.strokeStyle = '#111318'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(24, gd.floorY); ctx.lineTo(W - 24, gd.floorY); ctx.stroke();
+        // Side height ticks & glowing laser floor sensor
+        ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 1.5;
+        [0.25, 0.50, 0.75].forEach(function (frac) {
+          var yMark = gd.startY + (gd.floorY - gd.startY) * frac;
+          ctx.beginPath(); ctx.moveTo(16, yMark); ctx.lineTo(28, yMark); ctx.moveTo(W - 28, yMark); ctx.lineTo(W - 16, yMark); ctx.stroke();
+        });
+        ctx.strokeStyle = gd.dropped ? '#B8F33D' : '#2F5BFF'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(22, gd.floorY); ctx.lineTo(W - 22, gd.floorY); ctx.stroke();
+        ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(18, gd.floorY + 3); ctx.lineTo(W - 18, gd.floorY + 3); ctx.stroke();
+
+        // Top mechanical release clamp & countdown halo
+        ctx.fillStyle = '#111318'; ctx.fillRect(gd.x - 24, 34, 48, 12);
+        var jawOpen = gd.dropped ? 12 : 0;
+        ctx.fillStyle = '#F5B700'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2;
+        ctx.fillRect(gd.x - 16 - jawOpen, 44, 8, 18); ctx.strokeRect(gd.x - 16 - jawOpen, 44, 8, 18);
+        ctx.fillRect(gd.x + 8 + jawOpen, 44, 8, 18); ctx.strokeRect(gd.x + 8 + jawOpen, 44, 8, 18);
+
+        if (!gd.dropped && !state.demoActive) {
+          var fracLeft = Math.max(0, gd.prepTimer / 1.55);
+          ctx.strokeStyle = '#2F5BFF'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(gd.x, gd.startY, gd.r + 11, -Math.PI * 0.5, -Math.PI * 0.5 + fracLeft * Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#111318'; ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(gd.x - 86, gd.startY + 26, 172, 26, 12); else ctx.rect(gd.x - 86, gd.startY + 26, 172, 26);
+          ctx.fill();
+          ctx.fillStyle = '#B8F33D'; ctx.font = '800 12px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('GET READY · DROP IN ' + Math.max(0, gd.prepTimer).toFixed(1) + 's', gd.x, gd.startY + 43);
+        }
+
         if (gd.y < gd.curtainTop || gd.curtainOpen > 0.1) {
           ctx.fillStyle = '#2F5BFF'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.6;
           ctx.beginPath(); ctx.arc(gd.x, Math.min(gd.floorY - gd.r, gd.y), gd.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(gd.x - 4, Math.min(gd.floorY - gd.r, gd.y) - 4, 4, 0, Math.PI * 2); ctx.fill();
         }
         var cHeight = (gd.floorY - gd.curtainTop) * (1 - gd.curtainOpen);
         if (cHeight > 2) {
           ctx.fillStyle = '#111318'; ctx.fillRect(24, gd.curtainTop, W - 48, cHeight);
+          ctx.strokeStyle = '#1E293B'; ctx.lineWidth = 2;
+          for (var sx = 44; sx < W - 40; sx += 28) {
+            ctx.beginPath(); ctx.moveTo(sx, gd.curtainTop + 4); ctx.lineTo(sx, gd.curtainTop + cHeight - 4); ctx.stroke();
+          }
+          ctx.strokeStyle = '#2F5BFF'; ctx.lineWidth = 3; ctx.strokeRect(24, gd.curtainTop, W - 48, cHeight);
           ctx.fillStyle = '#FFFFFF'; ctx.font = '800 14px sans-serif'; ctx.textAlign = 'center';
           ctx.fillText('BLIND ZONE · ' + gd.gm + 'x GRAVITY', W * 0.5, gd.curtainTop + cHeight * 0.5 + 5);
         }
@@ -2640,52 +2857,113 @@
         ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx - 18, fy + 34); ctx.lineTo(fx + 18, fy + 34); ctx.closePath(); ctx.fill(); ctx.stroke();
       }
 
+      // UPGRADED GRAPHICS: POOL BREAK
       function renderPool() {
-        var pl = state.pool, pad = pl.pad;
-        ctx.fillStyle = '#1B3B5F'; ctx.fillRect(pad, pad + 44, W - pad * 2, H - pad * 2 - 44);
-        ctx.strokeStyle = '#111318'; ctx.lineWidth = 4; ctx.strokeRect(pad, pad + 44, W - pad * 2, H - pad * 2 - 44);
+        var pl = state.pool, pad = pl.pad, tx = pad, ty = pad + 44, tw = W - pad * 2, th = H - pad * 2 - 44;
+        ctx.fillStyle = pl.railFlash > 0 ? '#F59E0B' : '#B45309';
+        ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(tx - 12, ty - 12, tw + 24, th + 24, 18); else ctx.rect(tx - 12, ty - 12, tw + 24, th + 24);
+        ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = '#111318'; ctx.stroke();
+        ctx.fillStyle = '#135E4B'; ctx.fillRect(tx, ty, tw, th);
+        ctx.strokeStyle = '#0F4638'; ctx.lineWidth = 5; ctx.strokeRect(tx + 2, ty + 2, tw - 4, th - 4);
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(tx + tw * 0.25, ty); ctx.lineTo(tx + tw * 0.25, ty + th); ctx.stroke();
+        ctx.beginPath(); ctx.arc(tx + tw * 0.5, ty + th * 0.5, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#FEF3C7';
+        for (var i = 1; i <= 5; i++) {
+          ctx.beginPath(); ctx.arc(tx + (tw * i) / 6, ty - 6, 2.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(tx + (tw * i) / 6, ty + th + 6, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = '#111318';
+        [[tx + 4, ty + 4], [tx + tw * 0.5, ty + 2], [tx + tw - 4, ty + 4], [tx + 4, ty + th - 4], [tx + tw * 0.5, ty + th - 2], [tx + tw - 4, ty + th - 4]].forEach(function (pk) {
+          ctx.beginPath(); ctx.arc(pk[0], pk[1], 13, 0, Math.PI * 2); ctx.fill();
+        });
         ctx.fillStyle = 'rgba(255,255,255,0.45)';
-        for (var i = 0; i < pl.trail.length; i += 2) { ctx.beginPath(); ctx.arc(pl.trail[i].x, pl.trail[i].y, 2.5, 0, Math.PI * 2); ctx.fill(); }
-        ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#B8F33D'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(pl.pin.x, pl.pin.y, 17, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-        ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.arc(pl.cue.x, pl.cue.y, pl.cue.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#B8F33D'; ctx.beginPath(); ctx.arc(pl.target.x, pl.target.y, pl.target.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        for (var i = 0; i < pl.cueTrail.length; i += 2) { ctx.beginPath(); ctx.arc(pl.cueTrail[i].x, pl.cueTrail[i].y, 2, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = 'rgba(184,243,61,0.55)';
+        for (var i = 0; i < pl.trail.length; i += 2) { ctx.beginPath(); ctx.arc(pl.trail[i].x, pl.trail[i].y, 3, 0, Math.PI * 2); ctx.fill(); }
+        ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#B8F33D'; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.arc(pl.pin.x, pl.pin.y, 19 + Math.sin(state.idlePhase * 5) * 1.5, 0, Math.PI * 2); ctx.stroke();
+        if (pl.phase === 'FROZEN') {
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(pl.cue.x, pl.cue.y); ctx.lineTo(pl.target.x, pl.target.y); ctx.stroke();
+        }
+        ctx.restore();
+        function drawBall(x, y, r, baseCol, hasNum) {
+          ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(x + 3, y + 4, r, r * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = baseCol; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          if (hasNum) {
+            ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x, y, r * 0.45, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#111318'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('9', x, y + 3.5);
+          } else {
+            ctx.fillStyle = '#EF4444'; ctx.beginPath(); ctx.arc(x + 4, y + 2, 2.5, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.beginPath(); ctx.arc(x - r * 0.34, y - r * 0.34, r * 0.28, 0, Math.PI * 2); ctx.fill();
+        }
+        drawBall(pl.cue.x, pl.cue.y, pl.cue.r, '#F8FAFC', false);
+        drawBall(pl.target.x, pl.target.y, pl.target.r, '#B8F33D', true);
       }
 
+      // UPGRADED GRAPHICS: ORBIT SLING (COSMIC SPACE + RINGED PLANET + ROCKET PROBE)
       function renderOrbit() {
         var ob = state.orb;
-        ctx.save(); ctx.setLineDash([6, 6]); ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 2;
+        ctx.fillStyle = '#0F172A'; ctx.fillRect(0, 0, W, H);
+        for (var i = 0; i < (ob.stars ? ob.stars.length : 0); i++) {
+          var st = ob.stars[i];
+          ctx.fillStyle = 'rgba(255,255,255,' + (0.35 + 0.55 * Math.abs(Math.sin(state.idlePhase * 2 + st.p))) + ')';
+          ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.save(); ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(148,163,184,0.45)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(ob.px, ob.py, ob.R, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-        ctx.fillStyle = '#2F5BFF'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 3;
+        ctx.fillStyle = '#2F5BFF'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.6;
         ctx.beginPath(); ctx.arc(ob.px, ob.py, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = '#B8F33D'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(ob.gx, ob.gy, 22, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = '#111318'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ob.gx, ob.gy, 26, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = '#2F5BFF';
-        for (var i = 0; i < ob.trail.length; i += 2) { ctx.beginPath(); ctx.arc(ob.trail[i].x, ob.trail[i].y, 2.5, 0, Math.PI * 2); ctx.fill(); }
-        if (!ob.released) { ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(ob.px, ob.py); ctx.lineTo(ob.x, ob.y); ctx.stroke(); }
-        ctx.fillStyle = '#F5B700'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(ob.x, ob.y, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(184,243,61,0.28)'; ctx.beginPath(); ctx.arc(ob.px - 7, ob.py - 6, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.save(); ctx.translate(ob.px, ob.py); ctx.rotate(-0.32);
+        ctx.strokeStyle = '#F5B700'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.ellipse(0, 0, 42, 10, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        ctx.save(); ctx.translate(ob.gx, ob.gy); ctx.rotate(state.idlePhase * 2.4 + ob.gateSpin);
+        ctx.strokeStyle = '#B8F33D'; ctx.lineWidth = 5; ctx.setLineDash([12, 6]);
+        ctx.beginPath(); ctx.arc(0, 0, 23, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        for (var i = 0; i < ob.trail.length; i += 2) {
+          ctx.fillStyle = i % 4 === 0 ? '#F5B700' : '#2F5BFF';
+          ctx.beginPath(); ctx.arc(ob.trail[i].x, ob.trail[i].y, 2.8, 0, Math.PI * 2); ctx.fill();
+        }
+        if (!ob.released) {
+          ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(ob.px, ob.py); ctx.lineTo(ob.x, ob.y); ctx.stroke();
+        }
+        var rAng = ob.released ? Math.atan2(ob.vy, ob.vx) : (ob.angle + Math.PI * 0.5);
+        ctx.save(); ctx.translate(ob.x, ob.y); ctx.rotate(rAng);
+        ctx.fillStyle = '#F97316';
+        ctx.beginPath(); ctx.moveTo(-10, -4); ctx.lineTo(-22 - Math.sin(state.idlePhase * 28) * 4, 0); ctx.lineTo(-10, 4); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#F5B700'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -7); ctx.lineTo(-5, 0); ctx.lineTo(-8, 7); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
       }
 
-      // 11. RENDER LIQUID POURING
+      // 11. UPGRADED LIQUID POURING GRAPHICS
       function renderPouring() {
-        var pr = state.pour, cx = W * 0.5, cupW = 112, cupH = 190, cupTop = H * 0.44, cupBot = cupTop + cupH;
-        // Upper tilted beaker
+        var pr = state.pour, cx = W * 0.5, cupW = 118, cupH = 194, cupTop = H * 0.44, cupBot = cupTop + cupH;
         ctx.save(); ctx.translate(cx - 58, H * 0.22); ctx.rotate(pr.tilt * 0.85);
-        ctx.fillStyle = '#2F5BFF'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(-26, -32); ctx.lineTo(26, -32); ctx.lineTo(32, 24); ctx.lineTo(-22, 24); ctx.closePath();
-        ctx.fill(); ctx.stroke(); ctx.restore();
+        ctx.strokeStyle = '#111318'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(-26, -4, 10, Math.PI * 0.5, Math.PI * 1.5); ctx.stroke();
+        ctx.fillStyle = '#2F5BFF'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(-26, -32); ctx.lineTo(30, -32); ctx.lineTo(36, -24); ctx.lineTo(28, 24); ctx.lineTo(-22, 24); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(-14, -26, 7, 42);
+        ctx.restore();
 
-        // Stream arc
+        var liqTopY = Math.max(cupTop + 14, cupBot - cupH * pr.fill);
         if (pr.streamP > 0.1 && !pr.overflow) {
-          ctx.strokeStyle = '#2F5BFF'; ctx.lineWidth = 7 * pr.streamP; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(cx - 26, H * 0.26); ctx.quadraticCurveTo(cx, H * 0.30, cx, Math.max(cupTop + 20, cupBot - cupH * pr.fill)); ctx.stroke();
+          ctx.strokeStyle = '#2F5BFF'; ctx.lineWidth = 8 * pr.streamP; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(cx - 24, H * 0.26); ctx.quadraticCurveTo(cx, H * 0.30, cx, liqTopY); ctx.stroke();
+          ctx.strokeStyle = '#93C5FD'; ctx.lineWidth = 3 * pr.streamP;
+          ctx.beginPath(); ctx.moveTo(cx - 22, H * 0.26); ctx.quadraticCurveTo(cx + 1, H * 0.30, cx + 1, liqTopY); ctx.stroke();
         }
 
-        // Tall glass vessel
         ctx.fillStyle = '#FFFFFF'; ctx.fillRect(cx - cupW * 0.5, cupTop, cupW, cupH);
-        // Sloshing cobalt water fill
         var f = Math.min(1, pr.fill);
         if (f > 0.01) {
           var fy = cupBot - cupH * f;
@@ -2693,63 +2971,106 @@
           ctx.fillStyle = pr.overflow ? '#EF4444' : '#2F5BFF';
           ctx.beginPath(); ctx.moveTo(cx - cupW * 0.5, cupBot);
           ctx.lineTo(cx - cupW * 0.5, fy + pr.wave);
-          ctx.quadraticCurveTo(cx, fy - pr.wave * 1.4, cx + cupW * 0.5, fy + pr.wave * 0.5);
+          ctx.quadraticCurveTo(cx, fy - pr.wave * 1.5, cx + cupW * 0.5, fy + pr.wave * 0.5);
           ctx.lineTo(cx + cupW * 0.5, cupBot); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = 'rgba(255,255,255,0.45)';
+          ctx.strokeStyle = '#93C5FD'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(cx - cupW * 0.5, fy + pr.wave);
+          ctx.quadraticCurveTo(cx, fy - pr.wave * 1.5, cx + cupW * 0.5, fy + pr.wave * 0.5); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,0.5)';
           for (var i = 0; i < pr.bubbles.length; i++) {
             var bb = pr.bubbles[i];
             ctx.beginPath(); ctx.arc(bb.x, fy + (cupBot - fy) * (1 - bb.y), bb.r, 0, Math.PI * 2); ctx.fill();
           }
           ctx.restore();
+          ctx.fillStyle = '#2F5BFF';
+          for (var i = 0; i < pr.splashes.length; i++) {
+            var sp = pr.splashes[i];
+            ctx.beginPath(); ctx.arc(sp.x, fy + sp.y, sp.r, 0, Math.PI * 2); ctx.fill();
+          }
         }
-        // Glass outline
+        ctx.fillStyle = 'rgba(255,255,255,0.32)'; ctx.fillRect(cx - cupW * 0.40, cupTop + 10, 10, cupH - 20);
+        ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 2;
+        [0.25, 0.50, 0.75].forEach(function (tMark) {
+          var my = cupBot - cupH * tMark;
+          ctx.beginPath(); ctx.moveTo(cx - cupW * 0.5, my); ctx.lineTo(cx - cupW * 0.5 + 14, my); ctx.stroke();
+        });
         ctx.strokeStyle = '#111318'; ctx.lineWidth = 3.5; ctx.strokeRect(cx - cupW * 0.5, cupTop, cupW, cupH);
-        // Target fill line
         var ty = cupBot - cupH * pr.target;
         ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.moveTo(cx - cupW * 0.65, ty); ctx.lineTo(cx + cupW * 0.65, ty); ctx.stroke(); ctx.restore();
-        ctx.fillStyle = '#B8F33D'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2;
-        ctx.fillRect(cx + cupW * 0.56, ty - 11, 44, 22); ctx.strokeRect(cx + cupW * 0.56, ty - 11, 44, 22);
+        ctx.fillStyle = '#B8F33D'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.2;
+        ctx.fillRect(cx + cupW * 0.56, ty - 12, 46, 24); ctx.strokeRect(cx + cupW * 0.56, ty - 12, 46, 24);
         ctx.fillStyle = '#111318'; ctx.font = '800 11px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(Math.round(pr.target * 100) + '%', cx + cupW * 0.56 + 22, ty + 4);
+        ctx.fillText(Math.round(pr.target * 100) + '%', cx + cupW * 0.56 + 23, ty + 4);
       }
 
-      // 12. RENDER PATH DRAW
+      // 12. REVAMPED GRAPHICS: INK COASTER (PATH DRAW)
       function renderPathDraw() {
-        var pg = state.pathGame;
-        // Start pad
-        ctx.fillStyle = '#B8F33D'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(pg.start.x, pg.start.y, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        // Obstacles
+        var pg = state.pathGame, b = pg.ball;
+        ctx.fillStyle = '#FEE2E2'; ctx.fillRect(0, H - 18, W, 18);
+        ctx.strokeStyle = '#EF4444'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(0, H - 18); ctx.lineTo(W, H - 18); ctx.stroke();
+
+        ctx.strokeStyle = '#111318'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(pg.ledgeSeg.a.x, pg.ledgeSeg.a.y); ctx.lineTo(pg.ledgeSeg.b.x, pg.ledgeSeg.b.y); ctx.stroke();
+        ctx.strokeStyle = '#B8F33D'; ctx.lineWidth = 3; ctx.stroke();
+
+        var inkPct = Math.max(0, 1 - pg.inkLen / pg.maxInk);
+        ctx.fillStyle = '#111318'; ctx.fillRect(16, H - 44, 108, 12);
+        ctx.fillStyle = inkPct > 0.25 ? '#2F5BFF' : '#EF4444'; ctx.fillRect(18, H - 42, 104 * inkPct, 8);
+
         for (var i = 0; i < pg.obstacles.length; i++) {
-          var ob = pg.obstacles[i];
-          ctx.fillStyle = '#111318'; ctx.fillRect(ob.x - ob.w * 0.5 + 4, ob.y - ob.h * 0.5 + 4, ob.w, ob.h);
-          ctx.fillStyle = '#2F5BFF'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 3;
-          ctx.fillRect(ob.x - ob.w * 0.5, ob.y - ob.h * 0.5, ob.w, ob.h); ctx.strokeRect(ob.x - ob.w * 0.5, ob.y - ob.h * 0.5, ob.w, ob.h);
+          var ob = pg.obstacles[i], ox = ob.x - ob.w * 0.5, oy = ob.y - ob.h * 0.5;
+          ctx.fillStyle = '#111318'; ctx.fillRect(ox + 4, oy + 4, ob.w, ob.h);
+          ctx.fillStyle = '#EF4444'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 3;
+          ctx.fillRect(ox, oy, ob.w, ob.h); ctx.strokeRect(ox, oy, ob.w, ob.h);
+          ctx.fillStyle = '#FEE2E2'; ctx.fillRect(ox + 5, oy + 5, ob.w - 10, 6);
         }
-        // Goal flag
-        ctx.strokeStyle = '#111318'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(pg.goal.x, pg.goal.y + 14); ctx.lineTo(pg.goal.x, pg.goal.y - 26); ctx.stroke();
-        ctx.fillStyle = '#F5B700'; ctx.beginPath(); ctx.moveTo(pg.goal.x, pg.goal.y - 26); ctx.lineTo(pg.goal.x + 22, pg.goal.y - 16); ctx.lineTo(pg.goal.x, pg.goal.y - 6); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(pg.goal.x, pg.goal.y, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        // Drawn spline
+
+        for (var si = 0; si < pg.stars.length; si++) {
+          var st = pg.stars[si]; if (st.hit) continue;
+          ctx.save(); ctx.translate(st.x, st.y); ctx.rotate(state.idlePhase * 1.8 + si);
+          ctx.fillStyle = '#F5B700'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          for (var p = 0; p < 10; p++) {
+            var rad = p % 2 === 0 ? 14 : 6.5, ang = (p * Math.PI) / 5;
+            if (p === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+            else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+          }
+          ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+        }
+
+        ctx.strokeStyle = '#111318'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(pg.goal.x + 14, pg.goal.y); ctx.lineTo(pg.goal.x + 14, pg.goal.y - 38); ctx.stroke();
+        ctx.fillStyle = '#F5B700';
+        ctx.beginPath(); ctx.moveTo(pg.goal.x + 14, pg.goal.y - 38); ctx.lineTo(pg.goal.x + 36, pg.goal.y - 28); ctx.lineTo(pg.goal.x + 14, pg.goal.y - 18); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#E3E9FF'; ctx.strokeStyle = '#2F5BFF'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(pg.goal.x - 24, pg.goal.y - 12); ctx.lineTo(pg.goal.x - 18, pg.goal.y + 18);
+        ctx.lineTo(pg.goal.x + 18, pg.goal.y + 18); ctx.lineTo(pg.goal.x + 24, pg.goal.y - 12); ctx.stroke();
+
         if (pg.pts.length > 1) {
-          ctx.strokeStyle = '#111318'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          ctx.strokeStyle = '#111318'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
           ctx.beginPath(); ctx.moveTo(pg.pts[0].x, pg.pts[0].y);
           for (var i = 1; i < pg.pts.length; i++) ctx.lineTo(pg.pts[i].x, pg.pts[i].y);
           ctx.stroke();
+          ctx.strokeStyle = '#2F5BFF'; ctx.lineWidth = 4.5; ctx.stroke();
         }
-        // Toy rover
-        ctx.save(); ctx.translate(pg.roverPos.x, pg.roverPos.y); ctx.rotate(pg.roverPos.angle);
+
+        ctx.fillStyle = 'rgba(47,91,255,0.35)';
+        for (var i = 0; i < b.trail.length; i += 2) { ctx.beginPath(); ctx.arc(b.trail[i].x, b.trail[i].y, 3, 0, Math.PI * 2); ctx.fill(); }
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.spin);
         ctx.fillStyle = '#F5B700'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.6;
-        ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#111318'; ctx.beginPath(); ctx.arc(5, 0, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(-4, -4, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
       }
 
       function getPos(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
       function bindEvents() {
         canvas.addEventListener('pointerdown', function (e) {
           if (paused || state.finished) return;
-          state.userInteracted = true; state.demoActive = false;
+          if (state.demoActive) { endDemo(); return; }
+          state.userInteracted = true;
           var pos = getPos(e); state.dragging = true; state.dragStart = pos; state.dragEnd = pos;
           canvas.setPointerCapture(e.pointerId);
           addRing(pos.x, pos.y, 30, '#2F5BFF');
@@ -2761,7 +3082,14 @@
             var pd = state.pend, th = pd.amp * Math.sin(pd.freq * pd.t), thDot = pd.amp * pd.freq * Math.cos(pd.freq * pd.t);
             pd.vx = pd.len * thDot * Math.cos(th); pd.vy = -pd.len * thDot * Math.sin(th); pd.snipped = true; Sound.slice();
           } else if (state.mode === 'gravityDrop' && state.gDrop && !state.gDrop.tapped) {
-            var gd = state.gDrop; gd.tapped = true;
+            var gd = state.gDrop;
+            if (!gd.dropped) {
+              Sound.reject();
+              if (callbacks.onWarning) callbacks.onWarning('Wait for the countdown drop!');
+              setTimeout(function () { if (callbacks.onWarning) callbacks.onWarning(''); }, 900);
+              return;
+            }
+            gd.tapped = true;
             var msOff = Math.round(Math.abs(gd.t - gd.exactTime) * 1000), score = Math.round(Math.max(0, 1000 - msOff * 2.2));
             Sound.tap(); if (callbacks.onMeter) callbacks.onMeter('CAUGHT', msOff + ' MS OFF', score + ' PTS');
             finishGame(score, 'Off by ' + msOff + ' ms', score >= 550);
@@ -2774,7 +3102,7 @@
           } else if (state.mode === 'pouring' && state.pour && !state.pour.finishedPour) {
             state.pour.pouring = true; Sound.tap();
           } else if (state.mode === 'pathDraw' && state.pathGame && state.pathGame.phase === 'DRAW') {
-            state.pathGame.pts = [{ x: state.pathGame.start.x, y: state.pathGame.start.y }, pos];
+            state.pathGame.pts = [pos]; state.pathGame.inkLen = 0;
             Sound.tap();
           }
         });
@@ -2806,8 +3134,12 @@
           } else if (state.mode === 'pool' && state.pool && state.pool.phase === 'FROZEN') {
             state.pool.pin = { x: Math.max(state.pool.pad + 16, Math.min(W - state.pool.pad - 16, pos.x)), y: Math.max(state.pool.pad + 60, Math.min(H - state.pool.pad - 16, pos.y)) };
           } else if (state.mode === 'pathDraw' && state.pathGame && state.pathGame.phase === 'DRAW') {
-            var last = state.pathGame.pts[state.pathGame.pts.length - 1];
-            if (Math.hypot(pos.x - last.x, pos.y - last.y) > 8) state.pathGame.pts.push(pos);
+            var pg = state.pathGame, last = pg.pts[pg.pts.length - 1];
+            var segD = Math.hypot(pos.x - last.x, pos.y - last.y);
+            if (segD > 6 && pg.inkLen + segD <= pg.maxInk) {
+              pg.pts.push(pos); pg.inkLen += segD;
+              if (callbacks.onMeter) callbacks.onMeter('INK COASTER', Math.max(0, Math.round((1 - pg.inkLen / pg.maxInk) * 100)) + '% INK', 'RELEASE TO DROP!');
+            }
           }
         });
 
@@ -2824,8 +3156,9 @@
             var score = Math.round(Math.max(0, 1000 - diffPct * 34));
             if (callbacks.onMeter) callbacks.onMeter('POURED ' + Math.round(pr.fill * 100) + '%', diffPct.toFixed(1) + '% OFF', score + ' PTS');
             finishGame(score, 'Filled ' + Math.round(pr.fill * 100) + '% (Target ' + Math.round(pr.target * 100) + '%)', score >= 550);
-          } else if (state.mode === 'pathDraw' && state.pathGame && state.pathGame.phase === 'DRAW' && state.pathGame.pts.length > 3) {
-            state.pathGame.phase = 'RUN'; Sound.launch();
+          } else if (state.mode === 'pathDraw' && state.pathGame && state.pathGame.phase === 'DRAW' && state.pathGame.pts.length >= 3) {
+            state.pathGame.phase = 'ROLL'; Sound.launch();
+            if (callbacks.onMeter) callbacks.onMeter('ROLLING!', 'COLLECT STARS', 'LAND IN CUP!');
           }
           state.dragStart = null; state.dragEnd = null; state.previewStatus = 'IDLE'; state.previewPts = [];
         });
@@ -2992,7 +3325,7 @@
       var MAX_DAILY_PLAYS = 3; // 1 official ranked + max 2 ad replays
       var Store = {
         data: {
-          stars: {}, unlockedIndex: 0, tutorialDone: false, tutorialPromptShown: false,
+          stars: {}, unlockedIndex: 0, tutorialDone: false, tutorialPromptShown: false, seenModeDemos: {},
           dailyScores: {}, dailyRanks: {}, dailyPlays: {},
           muted: false, haptics: true, reducedMotion: false,
           aspectRatio: 'auto', // 'auto' | '16:9' | '4:3' | '9:16' | '16:10' | '16:25'
@@ -3494,7 +3827,9 @@
       function startCampaignLevel(idx, roundIdx) {
         session.kind = 'campaign'; session.idx = idx % AllLevels.length; session.round = roundIdx || 0;
         if (session.round === 0) session.roundScores = [];
-        var lvl = AllLevels[session.idx], roundSpec = lvl.rounds ? lvl.rounds[session.round] : lvl;
+        var lvl = AllLevels[session.idx], baseSpec = lvl.rounds ? lvl.rounds[session.round] : lvl;
+        if (!Store.data.seenModeDemos) Store.data.seenModeDemos = {};
+        var roundSpec = Object.assign({}, baseSpec, { autoDemo: !Store.data.seenModeDemos[baseSpec.mode] });
         el('playKicker').textContent = 'WORLD ' + (lvl.worldIdx + 1) + ' · LVL ' + lvl.num + ' · ROUND ' + (session.round + 1) + '/3';
         el('playTitle').textContent = roundSpec.title; el('promptChip').textContent = roundSpec.prompt;
         el('tutorialSkipBtn').style.display = 'none'; el('playRestartBtn').style.display = 'inline-flex';
@@ -3539,7 +3874,9 @@
       }
 
       function loadDailyStep() {
-        var trial = session.dailyTrials[session.dailyStep];
+        var baseTrial = session.dailyTrials[session.dailyStep];
+        if (!Store.data.seenModeDemos) Store.data.seenModeDemos = {};
+        var trial = Object.assign({}, baseTrial, { autoDemo: !Store.data.seenModeDemos[baseTrial.mode] });
         el('playKicker').textContent = (session.dailyPractice ? 'DAILY PRACTICE · ' : 'DAILY CHALLENGE · ') + (session.dailyStep + 1) + ' OF ' + session.dailyTrials.length;
         el('playTitle').textContent = trial.title; el('promptChip').textContent = trial.prompt;
         el('tutorialSkipBtn').style.display = 'none'; el('playRestartBtn').style.display = 'inline-flex';
@@ -3673,6 +4010,7 @@
           onMeter: function (l, c, r) { el('meterLeft').textContent = l; el('meterCenter').textContent = c; el('meterRight').textContent = r; },
           onWarning: function (msg) { var c = el('warnChip'); if (msg) { c.textContent = msg; c.classList.add('show'); } else c.classList.remove('show'); },
           onActionButton: function (v, l) { var b = el('playActionBtn'); b.style.display = v ? 'inline-flex' : 'none'; if (l) b.textContent = l; },
+          onDemoDone: function (m) { if (!Store.data.seenModeDemos) Store.data.seenModeDemos = {}; Store.data.seenModeDemos[m] = true; Store.save(); },
           onComplete: handleLevelComplete
         });
 
