@@ -1510,10 +1510,13 @@
           lvl.title = 'Blind Drop #' + num;
           lvl.prompt = 'Tap floor hit (' + gm + 'x g)';
         } else if (mode === 'balance') {
-          lvl.leftMass = Number((1.2 + r() * 2.2).toFixed(1));
-          lvl.rightMass = Number((0.8 + r() * 1.4).toFixed(1));
+          var lightM = Number((1.0 + r() * 1.2).toFixed(1));
+          var heavyM = Number((lightM * (1.25 + r() * 1.2)).toFixed(1));
+          var leftHeavy = r() > 0.45;
+          lvl.leftMass = leftHeavy ? heavyM : lightM;
+          lvl.rightMass = leftHeavy ? lightM : heavyM;
           lvl.title = 'Fulcrum Scale #' + num;
-          lvl.prompt = 'Slide pivot until beam balances';
+          lvl.prompt = 'Slide pivot between blocks to balance';
         } else if (mode === 'pool') {
           lvl.aimOffset = (r() - 0.5) * 26;
           lvl.title = 'Pool Break #' + num;
@@ -1625,7 +1628,12 @@
           if (mode === 'tipping') return { id: tag, mode: 'tipping', title: 'Daily Cliff Edge', shape: rand() > 0.5 ? 'mug' : 'duck', seed: Math.floor(rand() * 999), prompt: 'Slide close to edge!' };
           if (mode === 'pendulum') return { id: tag, mode: 'pendulum', title: 'Daily Pendulum', basketPct: 0.34 + rand() * 0.4, swingSpeed: 2.5 + rand() * 0.6, prompt: 'Tap to snip into basket' };
           if (mode === 'gravityDrop') { var g = [0.65, 1.0, 1.4, 1.7][Math.floor(rand() * 4)]; return { id: tag, mode: 'gravityDrop', title: 'Daily Blind Drop', gravMult: g, prompt: 'Tap floor hit (' + g + 'x g)' }; }
-          if (mode === 'balance') return { id: tag, mode: 'balance', title: 'Daily Scale', leftMass: Number((1.3 + rand() * 2.0).toFixed(1)), rightMass: Number((0.8 + rand() * 1.3).toFixed(1)), prompt: 'Balance the weights' };
+          if (mode === 'balance') {
+            var bLight = Number((1.0 + rand() * 1.1).toFixed(1));
+            var bHeavy = Number((bLight * (1.25 + rand() * 1.15)).toFixed(1));
+            var bLeftH = rand() > 0.5;
+            return { id: tag, mode: 'balance', title: 'Daily Scale', leftMass: bLeftH ? bHeavy : bLight, rightMass: bLeftH ? bLight : bHeavy, prompt: 'Balance the weights' };
+          }
           if (mode === 'pool') return { id: tag, mode: 'pool', title: 'Daily Pool Break', aimOffset: (rand() - 0.5) * 24, prompt: 'Predict green ball stop' };
           if (mode === 'orbit') return { id: tag, mode: 'orbit', title: 'Daily Orbit', gatePct: 0.28 + rand() * 0.46, orbitSpeed: 2.5 + rand() * 0.5, prompt: 'Fling probe through ring' };
           if (mode === 'pouring') { var tf = Number((0.38 + rand() * 0.42).toFixed(2)); return { id: tag, mode: 'pouring', title: 'Daily Liquid Pour', targetFill: tf, pourSpeed: 0.36 + rand() * 0.1, prompt: 'Pour to ' + Math.round(tf * 100) + '% line' }; }
@@ -1891,8 +1899,19 @@
       }
 
       function setupBalance(lvl) {
-        var m1 = lvl.leftMass || 2.4, m2 = lvl.rightMass || 1.1;
-        state.bal = { cx: W * 0.5, cy: H * 0.56, m1: m1, m2: m2, fulcrumX: 0, idealX: (-100 * m1 + 100 * m2) / (m1 + m2), angle: 0, targetAngle: 0, testing: false, testT: 0 };
+        var m1 = lvl.leftMass || 2.4, m2 = lvl.rightMass || 1.2;
+        var blockDist = 108;
+        var sz1 = Math.min(48, 22 + m1 * 7), sz2 = Math.min(48, 22 + m2 * 7);
+        var minX = Math.round(-blockDist + sz1 * 0.5 + 20);
+        var maxX = Math.round(blockDist - sz2 * 0.5 - 20);
+        var rawIdeal = (-blockDist * m1 + blockDist * m2) / (m1 + m2);
+        var idealX = Math.max(minX + 4, Math.min(maxX - 4, rawIdeal));
+        state.bal = {
+          cx: W * 0.5, cy: H * 0.56, m1: m1, m2: m2,
+          blockDist: blockDist, sz1: sz1, sz2: sz2,
+          minX: minX, maxX: maxX, limitHit: 0, warnTimer: 0,
+          fulcrumX: 0, idealX: idealX, angle: 0, targetAngle: 0, testing: false, testT: 0
+        };
         if (callbacks.onMeter) callbacks.onMeter(m1 + 'KG VS ' + m2 + 'KG', 'SLIDE PIVOT', 'TILT OFF');
         if (callbacks.onActionButton) callbacks.onActionButton(true, 'Test Balance');
       }
@@ -1966,7 +1985,11 @@
           Sound.tap();
         } else if (state.mode === 'balance' && state.bal && !state.bal.testing) {
           var bl = state.bal; bl.testing = true; bl.testT = 0;
-          bl.targetAngle = Math.max(-0.42, Math.min(0.42, (bl.fulcrumX - bl.idealX) * 0.012));
+          var leftLever = bl.blockDist + bl.fulcrumX;
+          var rightLever = bl.blockDist - bl.fulcrumX;
+          var torqueNorm = (bl.m2 * rightLever - bl.m1 * leftLever) / ((bl.m1 + bl.m2) * bl.blockDist);
+          bl.targetAngle = Math.max(-0.42, Math.min(0.42, torqueNorm * 0.78));
+          if (callbacks.onWarning) callbacks.onWarning('');
           if (callbacks.onActionButton) callbacks.onActionButton(false, '');
           Sound.tap();
         } else if (state.mode === 'pool' && state.pool && state.pool.phase === 'FROZEN') {
@@ -2227,14 +2250,22 @@
           } else { gd.curtainOpen = Math.min(1, gd.curtainOpen + dt * 4); }
         }
 
-        if (state.mode === 'balance' && state.bal && state.bal.testing && !state.finished) {
-          var bl = state.bal; bl.testT += dt;
-          var prog = Math.min(1, bl.testT / 0.65);
-          bl.angle = bl.targetAngle * (1 - Math.pow(1 - prog, 3)) + Math.sin(bl.testT * 14) * 0.04 * Math.exp(-3 * bl.testT);
-          if (bl.testT >= 0.9) {
-            var degOff = Math.abs(bl.targetAngle * 180 / Math.PI), score = Math.round(Math.max(0, 1000 - degOff * 42));
-            if (callbacks.onMeter) callbacks.onMeter('TILT', degOff.toFixed(1) + '° OFF', score + ' PTS');
-            finishGame(score, 'Beam tilted ' + degOff.toFixed(1) + '°', score >= 550);
+        if (state.mode === 'balance' && state.bal && !state.finished) {
+          var bl = state.bal;
+          if (bl.limitHit > 0) bl.limitHit = Math.max(0, bl.limitHit - dt);
+          if (bl.warnTimer > 0) {
+            bl.warnTimer = Math.max(0, bl.warnTimer - dt);
+            if (bl.warnTimer === 0 && callbacks.onWarning) callbacks.onWarning('');
+          }
+          if (bl.testing) {
+            bl.testT += dt;
+            var prog = Math.min(1, bl.testT / 0.65);
+            bl.angle = bl.targetAngle * (1 - Math.pow(1 - prog, 3)) + Math.sin(bl.testT * 14) * 0.04 * Math.exp(-3 * bl.testT);
+            if (bl.testT >= 0.9) {
+              var degOff = Math.abs(bl.targetAngle * 180 / Math.PI), score = Math.round(Math.max(0, 1000 - degOff * 42));
+              if (callbacks.onMeter) callbacks.onMeter('TILT', degOff.toFixed(1) + '° OFF', score + ' PTS');
+              finishGame(score, 'Beam tilted ' + degOff.toFixed(1) + '°', score >= 550);
+            }
           }
         }
 
@@ -2843,18 +2874,55 @@
       }
 
       function renderBalance() {
-        var bl = state.bal;
-        ctx.save(); ctx.translate(bl.cx, bl.cy); ctx.rotate(bl.angle);
-        ctx.fillStyle = '#111318'; ctx.fillRect(-130, -7, 260, 14);
-        var sz1 = 22 + bl.m1 * 7, sz2 = 22 + bl.m2 * 7;
-        ctx.fillStyle = '#2F5BFF'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.5;
-        ctx.fillRect(-100 - sz1 * 0.5, -7 - sz1, sz1, sz1); ctx.strokeRect(-100 - sz1 * 0.5, -7 - sz1, sz1, sz1);
-        ctx.fillStyle = '#FFFFFF'; ctx.font = '800 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(bl.m1 + 'kg', -100, -13);
-        ctx.fillStyle = '#F5B700'; ctx.fillRect(100 - sz2 * 0.5, -7 - sz2, sz2, sz2); ctx.strokeRect(100 - sz2 * 0.5, -7 - sz2, sz2, sz2);
-        ctx.fillStyle = '#111318'; ctx.fillText(bl.m2 + 'kg', 100, -13); ctx.restore();
-        var fx = bl.cx + bl.fulcrumX, fy = bl.cy + 8;
+        var bl = state.bal, bd = bl.blockDist, sz1 = bl.sz1, sz2 = bl.sz2;
+        var fx = bl.cx + bl.fulcrumX, fy = bl.cy + 7;
+
+        // Sliding rail base + hard bumper stops preventing pivot from going under blocks
+        ctx.fillStyle = '#E2E8F0';
+        ctx.fillRect(bl.cx + bl.minX - 18, fy + 32, (bl.maxX - bl.minX) + 36, 8);
+        ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 2;
+        ctx.strokeRect(bl.cx + bl.minX - 18, fy + 32, (bl.maxX - bl.minX) + 36, 8);
+        ctx.strokeStyle = '#64748B'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(bl.cx, fy + 30); ctx.lineTo(bl.cx, fy + 42); ctx.stroke();
+        [bl.cx + bl.minX - 20, bl.cx + bl.maxX + 14].forEach(function (bx) {
+          ctx.fillStyle = bl.limitHit > 0 ? '#EF4444' : '#111318';
+          ctx.fillRect(bx, fy + 24, 6, 18);
+        });
+
+        // Seesaw beam rotating directly on top of the pivot apex (fx, bl.cy)
+        ctx.save();
+        ctx.translate(fx, bl.cy);
+        ctx.rotate(bl.angle);
+        ctx.translate(-bl.fulcrumX, 0);
+
+        ctx.fillStyle = '#111318';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(-bd - 32, -7, (bd + 32) * 2, 14, 6);
+        else ctx.rect(-bd - 32, -7, (bd + 32) * 2, 14);
+        ctx.fill();
+
+        // Left Weight Block
         ctx.fillStyle = '#2F5BFF'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.6;
-        ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx - 18, fy + 34); ctx.lineTo(fx + 18, fy + 34); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillRect(-bd - sz1 * 0.5, -7 - sz1, sz1, sz1);
+        ctx.strokeRect(-bd - sz1 * 0.5, -7 - sz1, sz1, sz1);
+        ctx.fillStyle = '#FFFFFF'; ctx.font = '800 11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(bl.m1 + 'kg', -bd, -7 - sz1 * 0.42);
+
+        // Right Weight Block
+        ctx.fillStyle = '#F5B700';
+        ctx.fillRect(bd - sz2 * 0.5, -7 - sz2, sz2, sz2);
+        ctx.strokeRect(bd - sz2 * 0.5, -7 - sz2, sz2, sz2);
+        ctx.fillStyle = '#111318';
+        ctx.fillText(bl.m2 + 'kg', bd, -7 - sz2 * 0.42);
+        ctx.restore();
+
+        // Triangle Pivot Wedge
+        ctx.fillStyle = bl.limitHit > 0 ? '#EF4444' : '#2F5BFF';
+        ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx - 16, fy + 32); ctx.lineTo(fx + 16, fy + 32); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath(); ctx.arc(fx, fy + 18, 3.5, 0, Math.PI * 2); ctx.fill();
       }
 
       // UPGRADED GRAPHICS: POOL BREAK
@@ -3130,7 +3198,12 @@
             state.tipObj.x = Math.max(70, Math.min(W - 44, state.tipObj.x + delta));
           } else if (state.mode === 'balance' && state.bal && !state.bal.testing) {
             var dx = pos.x - state.dragStart.x; state.dragStart.x = pos.x;
-            state.bal.fulcrumX = Math.max(-95, Math.min(95, state.bal.fulcrumX + dx));
+            var bl = state.bal, rawFx = bl.fulcrumX + dx;
+            if (rawFx < bl.minX || rawFx > bl.maxX) {
+              bl.limitHit = 0.28; bl.warnTimer = 1.1;
+              if (callbacks.onWarning) callbacks.onWarning('Pivot cannot go underneath a block!');
+            }
+            bl.fulcrumX = Math.max(bl.minX, Math.min(bl.maxX, rawFx));
           } else if (state.mode === 'pool' && state.pool && state.pool.phase === 'FROZEN') {
             state.pool.pin = { x: Math.max(state.pool.pad + 16, Math.min(W - state.pool.pad - 16, pos.x)), y: Math.max(state.pool.pad + 60, Math.min(H - state.pool.pad - 16, pos.y)) };
           } else if (state.mode === 'pathDraw' && state.pathGame && state.pathGame.phase === 'DRAW') {
