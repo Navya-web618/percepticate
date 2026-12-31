@@ -368,41 +368,23 @@
     }
     .duck-stage {
       min-height: var(--duck-min-h);
-      height: clamp(210px, 34vh, 380px);
+      height: clamp(220px, 36vh, 380px);
       position: relative;
-      background: #FFEFA8;
+      background: #FFE99D;
       border: var(--border);
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow-md);
       overflow: hidden;
-      cursor: pointer;
+      cursor: grab;
       touch-action: none;
     }
-    @keyframes duckFloat {
-      0%, 100% { transform: scale(1.03) translateY(0px); }
-      50% { transform: scale(1.045) translateY(-3px); }
-    }
-    #homeDuckImg {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center 45%;
-      display: block;
-      animation: duckFloat 4.2s ease-in-out infinite;
-      transition: transform 240ms var(--spring);
-      pointer-events: none;
-    }
-    #homeDuckImg.hop {
-      animation: none;
-      transform: scale(1.09, 0.96) translateY(-8px);
+    .duck-stage.dragging {
+      cursor: grabbing;
     }
     #homeDuckCanvas {
-      position: absolute;
-      inset: 0;
       width: 100%;
       height: 100%;
       display: block;
-      pointer-events: none;
     }
     .duck-chip {
       position: absolute;
@@ -819,11 +801,10 @@
       </div>
 
       <div class="home-grid">
-        <!-- Illustrated Duck Pond Scene -->
+        <!-- Interactive Cartoon Pond Scene (Nano Banana Duck, Tomato & Lilypad Sprites) -->
         <div class="duck-stage" id="duckStage">
-          <img id="homeDuckImg" src="duck_pond.jpg" alt="Percepticate Duck Pond" />
           <canvas id="homeDuckCanvas"></canvas>
-          <div class="duck-chip" id="duckMoodChip">TAP THE DUCK!</div>
+          <div class="duck-chip" id="duckMoodChip">DRAG OR TAP DUCK &amp; TOMATO</div>
         </div>
 
         <!-- Focused Play Actions -->
@@ -977,10 +958,9 @@
         <div class="score-big" id="dailyLockScore">0</div>
         <div class="label-mono" id="dailyLockRankLine">RANK #-- OF -- PLAYERS</div>
         <p class="body-text" id="dailyReplayNote">
-          Today's 5 tasks stay identical on replays. Only Attempt #1 counts for global rank (max 3 total plays/day).
+          Only your first attempt today counts for ranking. Want to play today's 5 tasks again for practice? You can watch a quick ad.
         </p>
-        <div class="label-mono" id="dailyPlaysLeftLine">2 OF 2 AD REPLAYS LEFT TODAY</div>
-        <button class="btn btn-warm" id="watchAdReplayBtn">Watch Ad &amp; Play Again (Practice)</button>
+        <button class="btn btn-warm" id="watchAdReplayBtn">Watch Ad &amp; Play Again</button>
         <button class="btn btn-secondary" style="width:100%;" id="closeDailyLockBtn">Close</button>
       </div>
     </div>
@@ -3040,10 +3020,20 @@
       function el(id) { return document.getElementById(id); }
 
       var HomeDuckScene = (function () {
-        var stage, img, canvas, ctx, W = 340, H = 260, DPR = 1, active = true, raf = null, last = 0;
-        var rings = [], splashes = [], chipTimer = null, hopTimer = null;
+        var stage, canvas, ctx, W = 340, H = 260, DPR = 1, active = true, raf = null, last = 0, reduced = false;
+        var t = 0, chipTimer = null, dragTarget = null, dragMoved = false, dragOffX = 0, dragOffY = 0, lastPX = 0, lastPY = 0;
+        var rings = [], splashes = [];
 
-        function setReduced() {}
+        // Load isolated Nano Banana transparent sprites
+        var spDuck = new Image(); spDuck.src = 'sprite_duck.png';
+        var spTomato = new Image(); spTomato.src = 'sprite_tomato.png';
+        var spLily = new Image(); spLily.src = 'sprite_lilypad.png';
+
+        var duck = { x: 170, y: 155, vx: 18, vy: 0, dir: 1, squash: 1, tilt: 0, hopVy: 0, happyT: 0, inited: false };
+        var tomato = { x: 265, y: 168, vx: -10, vy: 0, tilt: 0, spin: 0, squash: 1, inited: false };
+        var lily = { x: 75, y: 178, vx: 0, tilt: 0, vel: 0, squash: 1, inited: false };
+
+        function setReduced(f) { reduced = !!f; }
         function setActive(f) { active = !!f; if (active && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
         function resize() {
           if (!canvas || !canvas.parentElement) return;
@@ -3052,33 +3042,236 @@
           DPR = Math.min(window.devicePixelRatio || 1, 2);
           canvas.width = W * DPR; canvas.height = H * DPR;
           ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+          var waterY = H * 0.56;
+          if (!duck.inited) { duck.x = W * 0.50; duck.y = waterY + 14; duck.inited = true; }
+          if (!tomato.inited) { tomato.x = W * 0.78; tomato.y = waterY + 28; tomato.inited = true; }
+          if (!lily.inited) { lily.x = W * 0.21; lily.y = waterY + 34; lily.inited = true; }
+          duck.x = Math.max(50, Math.min(W - 50, duck.x));
+          tomato.x = Math.max(36, Math.min(W - 36, tomato.x));
+          lily.x = Math.max(48, Math.min(W - 48, lily.x));
         }
-        function onTap(cx, cy) {
-          if (!stage || !active) return;
-          var r = stage.getBoundingClientRect(), px = cx - r.left, py = cy - r.top;
-          Sound.quack();
-          if (img && !Store.data.reducedMotion) {
-            img.classList.remove('hop'); void img.offsetWidth; img.classList.add('hop');
-            clearTimeout(hopTimer); hopTimer = setTimeout(function () { if (img) img.classList.remove('hop'); }, 280);
+        function setChip(msg) {
+          var ch = el('duckMoodChip'); if (!ch) return;
+          ch.textContent = msg;
+          clearTimeout(chipTimer);
+          chipTimer = setTimeout(function () { ch.textContent = 'DRAG OR TAP DUCK & TOMATO'; }, 1500);
+        }
+        function spawnSplash(x, y, count) {
+          var waterY = Math.max(H * 0.56, y);
+          rings.push({ x: x, y: waterY + 6, r: 8, maxR: 64, life: 0.62, maxLife: 0.62 });
+          for (var i = 0; i < (count || 8); i++) {
+            splashes.push({ x: x, y: waterY, vx: (Math.random() - 0.5) * 155, vy: -85 - Math.random() * 95, r: 3.2, life: 0.48 });
           }
-          rings.push({ x: px, y: Math.max(H * 0.45, py), r: 8, maxR: 72, life: 0.62, maxLife: 0.62 });
-          for (var i = 0; i < 8; i++) splashes.push({ x: px, y: py, vx: (Math.random() - 0.5) * 150, vy: -90 - Math.random() * 90, r: 3.2, life: 0.48 });
-          el('duckMoodChip').textContent = 'QUACK!';
-          clearTimeout(chipTimer); chipTimer = setTimeout(function () { el('duckMoodChip').textContent = 'TAP THE DUCK!'; }, 1400);
         }
+        function getPt(e) {
+          var r = canvas.getBoundingClientRect();
+          return { x: e.clientX - r.left, y: e.clientY - r.top };
+        }
+        function onDown(e) {
+          if (!active || !canvas) return;
+          var p = getPt(e), s = Math.max(0.75, Math.min(1.25, Math.min(W / 360, H / 250)));
+          lastPX = p.x; lastPY = p.y; dragMoved = false;
+          if (Math.hypot(p.x - duck.x, p.y - duck.y) < 54 * s) {
+            dragTarget = 'duck'; dragOffX = duck.x - p.x; dragOffY = duck.y - p.y;
+            duck.squash = 0.85; duck.vx = 0; duck.vy = 0; Sound.tap();
+            if (stage) stage.classList.add('dragging');
+            try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+          } else if (Math.hypot(p.x - tomato.x, p.y - tomato.y) < 38 * s) {
+            dragTarget = 'tomato'; dragOffX = tomato.x - p.x; dragOffY = tomato.y - p.y;
+            tomato.squash = 0.86; tomato.vx = 0; tomato.vy = 0; Sound.tap();
+            if (stage) stage.classList.add('dragging');
+            try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+          } else if (Math.hypot(p.x - lily.x, p.y - lily.y) < 52 * s) {
+            dragTarget = 'lily'; dragOffX = lily.x - p.x; dragOffY = lily.y - p.y;
+            lily.squash = 0.9; lily.vel += 4.2; Sound.tap(); spawnSplash(lily.x, lily.y, 5);
+            if (stage) stage.classList.add('dragging');
+            try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+          } else {
+            dragTarget = null; Sound.tap(); spawnSplash(p.x, Math.max(H * 0.56, p.y), 5);
+          }
+        }
+        function onMove(e) {
+          if (!active || !dragTarget) return;
+          var p = getPt(e), dx = p.x - lastPX, dy = p.y - lastPY;
+          if (Math.hypot(dx, dy) > 2) dragMoved = true;
+          lastPX = p.x; lastPY = p.y;
+          if (dragTarget === 'duck') {
+            duck.x = Math.max(42, Math.min(W - 42, p.x + dragOffX));
+            duck.y = Math.max(40, Math.min(H - 26, p.y + dragOffY));
+            if (Math.abs(dx) > 1.2) duck.dir = dx >= 0 ? 1 : -1;
+            duck.vx = Math.max(-280, Math.min(280, dx * 22));
+            duck.vy = Math.max(-240, Math.min(240, dy * 18));
+            duck.tilt = Math.max(-0.32, Math.min(0.32, dx * 0.025));
+          } else if (dragTarget === 'tomato') {
+            tomato.x = Math.max(30, Math.min(W - 30, p.x + dragOffX));
+            tomato.y = Math.max(36, Math.min(H - 24, p.y + dragOffY));
+            tomato.vx = Math.max(-280, Math.min(280, dx * 22));
+            tomato.vy = Math.max(-240, Math.min(240, dy * 18));
+            tomato.spin = Math.max(-6, Math.min(6, dx * 0.25));
+          } else if (dragTarget === 'lily') {
+            lily.x = Math.max(44, Math.min(W - 44, p.x + dragOffX));
+            lily.tilt = Math.max(-0.25, Math.min(0.25, dx * 0.02));
+          }
+        }
+        function onUp() {
+          if (stage) stage.classList.remove('dragging');
+          if (!dragTarget) return;
+          if (!dragMoved) {
+            if (dragTarget === 'duck') {
+              duck.vy = -245; duck.squash = 0.80; duck.happyT = 0.7;
+              Sound.quack(); spawnSplash(duck.x, duck.y, 10); setChip('QUACK!');
+            } else if (dragTarget === 'tomato') {
+              tomato.vy = -210; tomato.spin = (Math.random() > 0.5 ? 1 : -1) * 5; tomato.squash = 0.82;
+              Sound.tap(); spawnSplash(tomato.x, tomato.y, 7); setChip('BOOP TOMATO!');
+            } else if (dragTarget === 'lily') {
+              lily.vel += 6; lily.squash = 0.88;
+              Sound.tap(); spawnSplash(lily.x, lily.y, 6);
+            }
+          } else {
+            if (dragTarget === 'duck') { Sound.quack(); setChip('SPLASH!'); }
+          }
+          dragTarget = null;
+        }
+
         function update(dt) {
+          t += dt;
+          var waterY = H * 0.56, s = Math.max(0.75, Math.min(1.25, Math.min(W / 360, H / 250)));
+
+          // Duck buoyancy + swimming patrol + toss physics
+          if (dragTarget !== 'duck') {
+            var targetDuckY = waterY + 12 * s + (reduced ? 0 : Math.sin(t * 2.4) * 3.5);
+            if (duck.y < targetDuckY - 2 || duck.vy < 0) {
+              duck.vy += 680 * dt; duck.y += duck.vy * dt;
+              if (duck.y >= targetDuckY && duck.vy > 0) {
+                if (duck.vy > 110) { spawnSplash(duck.x, targetDuckY, 8); duck.squash = 1.18; }
+                duck.vy = -duck.vy * 0.25; if (Math.abs(duck.vy) < 40) duck.vy = 0;
+                duck.y = targetDuckY;
+              }
+            } else {
+              duck.y += (targetDuckY - duck.y) * Math.min(1, dt * 8);
+              duck.vy *= 0.85;
+            }
+            if (Math.abs(duck.vx) < 16 && !reduced) duck.vx += duck.dir * 26 * dt;
+            duck.x += duck.vx * dt;
+            duck.vx *= Math.pow(0.86, dt * 8);
+            if (duck.x < 48) { duck.x = 48; duck.vx = Math.abs(duck.vx) + 18; duck.dir = 1; }
+            if (duck.x > W - 48) { duck.x = W - 48; duck.vx = -Math.abs(duck.vx) - 18; duck.dir = -1; }
+            if (Math.abs(duck.vx) > 6) duck.dir = duck.vx >= 0 ? 1 : -1;
+            duck.tilt += ((reduced ? 0 : Math.sin(t * 2.1) * 0.05) - duck.tilt) * Math.min(1, dt * 7);
+          }
+          duck.squash += (1 - duck.squash) * Math.min(1, dt * 10);
+          if (duck.happyT > 0) duck.happyT = Math.max(0, duck.happyT - dt);
+
+          // Tomato buoyancy + bounce physics
+          if (dragTarget !== 'tomato') {
+            var targetTomY = waterY + 28 * s + (reduced ? 0 : Math.cos(t * 2.8 + 1.1) * 4);
+            if (tomato.y < targetTomY - 2 || tomato.vy < 0) {
+              tomato.vy += 680 * dt; tomato.y += tomato.vy * dt;
+              if (tomato.y >= targetTomY && tomato.vy > 0) {
+                if (tomato.vy > 100) { spawnSplash(tomato.x, targetTomY, 6); tomato.squash = 1.16; }
+                tomato.vy = -tomato.vy * 0.34; if (Math.abs(tomato.vy) < 35) tomato.vy = 0;
+                tomato.y = targetTomY;
+              }
+            } else {
+              tomato.y += (targetTomY - tomato.y) * Math.min(1, dt * 8);
+              tomato.vy *= 0.85;
+            }
+            tomato.x += tomato.vx * dt;
+            tomato.vx *= Math.pow(0.84, dt * 6);
+            tomato.tilt += tomato.spin * dt;
+            tomato.spin *= Math.pow(0.65, dt * 4);
+            tomato.tilt += (Math.sin(t * 2.2) * 0.08 - tomato.tilt) * Math.min(1, dt * 3);
+            if (tomato.x < 34) { tomato.x = 34; tomato.vx = Math.abs(tomato.vx) + 12; }
+            if (tomato.x > W - 34) { tomato.x = W - 34; tomato.vx = -Math.abs(tomato.vx) - 12; }
+          }
+          tomato.squash += (1 - tomato.squash) * Math.min(1, dt * 10);
+
+          // Duck <-> Tomato playful bump interaction
+          var minDist = 66 * s, bdx = tomato.x - duck.x, bdy = tomato.y - duck.y, dist = Math.hypot(bdx, bdy);
+          if (dist > 0.1 && dist < minDist) {
+            var nx = bdx / dist, ny = bdy / dist, push = (minDist - dist) * 0.6;
+            tomato.x += nx * push;
+            if (dragTarget !== 'duck') duck.x -= nx * push * 0.35;
+            tomato.vx += nx * 120; tomato.vy -= 45; tomato.spin += nx * 3.5; tomato.squash = 1.14;
+            duck.squash = 0.9;
+            spawnSplash((duck.x + tomato.x) * 0.5, waterY + 20, 4);
+            Sound.tap();
+          }
+
+          // Lilypad bob + gentle drift
+          lily.vel += (-lily.tilt * 18 - lily.vel * 4) * dt;
+          lily.tilt += lily.vel * dt;
+          lily.squash += (1 - lily.squash) * Math.min(1, dt * 10);
+          lily.y = waterY + 34 * s + (reduced ? 0 : Math.sin(t * 1.9 + 0.5) * 2.5);
+
           for (var i = 0; i < rings.length; i++) { rings[i].life -= dt; rings[i].r = 8 + rings[i].maxR * (1 - Math.pow(Math.max(0, rings[i].life / rings[i].maxLife), 2)); }
           rings = rings.filter(function (rg) { return rg.life > 0; });
           for (var i = 0; i < splashes.length; i++) { splashes[i].x += splashes[i].vx * dt; splashes[i].y += splashes[i].vy * dt; splashes[i].vy += 420 * dt; splashes[i].life -= dt; }
-          splashes = splashes.filter(function (s) { return s.life > 0; });
+          splashes = splashes.filter(function (sp) { return sp.life > 0; });
         }
+
         function render() {
           ctx.clearRect(0, 0, W, H);
+          var waterY = H * 0.56, s = Math.max(0.75, Math.min(1.25, Math.min(W / 360, H / 250)));
+
+          // Clean warm cartoon sky & sunlit pond water
+          ctx.fillStyle = '#FFE99D'; ctx.fillRect(0, 0, W, waterY);
+          // Rolling distant sunlit hills in background
+          ctx.fillStyle = '#FCE181';
+          ctx.beginPath(); ctx.moveTo(0, waterY); ctx.quadraticCurveTo(W * 0.28, waterY - 26 * s, W * 0.58, waterY);
+          ctx.quadraticCurveTo(W * 0.82, waterY - 22 * s, W, waterY); ctx.lineTo(W, waterY); ctx.closePath(); ctx.fill();
+
+          ctx.fillStyle = '#6FC0FF'; ctx.fillRect(0, waterY, W, H - waterY);
+          // Animated crisp water surface line
+          ctx.strokeStyle = '#111318'; ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          for (var wx = 0; wx <= W; wx += 14) {
+            var wy = waterY + (reduced ? 0 : Math.sin(wx * 0.045 + t * 2.5) * 2.2);
+            if (wx === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+          }
+          ctx.stroke();
+
+          // Soft ripples in water
           for (var i = 0; i < rings.length; i++) {
             var rg = rings[i]; ctx.save(); ctx.globalAlpha = Math.max(0, rg.life / rg.maxLife);
-            ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.ellipse(rg.x, rg.y, rg.r, rg.r * 0.34, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+            ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.6;
+            ctx.beginPath(); ctx.ellipse(rg.x, rg.y, rg.r, rg.r * 0.32, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
           }
+
+          // Water shadows underneath lilypad, tomato, duck
+          ctx.fillStyle = '#4B9CE0';
+          ctx.beginPath(); ctx.ellipse(lily.x, waterY + 38 * s, 44 * s, 11 * s, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(tomato.x, waterY + 36 * s, 26 * s, 7 * s, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(duck.x, waterY + 30 * s, Math.max(24, 48 * s - Math.max(0, waterY + 12 * s - duck.y) * 0.2), 10 * s, 0, 0, Math.PI * 2); ctx.fill();
+
+          // 1. Nano Banana Cartoon Lilypad Sprite
+          var lw = 104 * s * lily.squash, lh = 70 * s * (2 - lily.squash);
+          ctx.save(); ctx.translate(lily.x, lily.y); ctx.rotate(lily.tilt * 0.25);
+          if (spLily.complete && spLily.naturalWidth > 0) ctx.drawImage(spLily, -lw * 0.5, -lh * 0.58, lw, lh);
+          ctx.restore();
+
+          // 2. Nano Banana Floating Tomato Sprite (with water submersion feel)
+          var tw = 56 * s * tomato.squash, th = 64 * s * (2 - tomato.squash);
+          ctx.save(); ctx.translate(tomato.x, tomato.y); ctx.rotate(tomato.tilt);
+          if (spTomato.complete && spTomato.naturalWidth > 0) ctx.drawImage(spTomato, -tw * 0.5, -th * 0.55, tw, th);
+          ctx.restore();
+
+          // 3. Nano Banana Animated Cartoon Duck Sprite
+          var dw = 108 * s * duck.squash, dh = 106 * s * (2 - duck.squash);
+          ctx.save(); ctx.translate(duck.x, duck.y); ctx.rotate(duck.tilt); ctx.scale(duck.dir, 1);
+          if (spDuck.complete && spDuck.naturalWidth > 0) ctx.drawImage(spDuck, -dw * 0.5, -dh * 0.56, dw, dh);
+          ctx.restore();
+
+          // Subtle happy heart/sparkle pops when tapped
+          if (duck.happyT > 0) {
+            ctx.save(); ctx.globalAlpha = Math.min(1, duck.happyT * 2);
+            ctx.fillStyle = '#F5B700'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 2;
+            ctx.font = '900 13px ' + getComputedStyle(document.body).fontFamily;
+            ctx.fillText('QUACK!', duck.x - 24, duck.y - dh * 0.55 - (1 - duck.happyT) * 18);
+            ctx.restore();
+          }
+
+          // Water splash droplets
           for (var i = 0; i < splashes.length; i++) {
             var sp = splashes[i]; ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#111318'; ctx.lineWidth = 1.5;
             ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -3089,10 +3282,13 @@
           if (active) { update(dt); render(); raf = requestAnimationFrame(frame); } else raf = null;
         }
         function init() {
-          stage = el('duckStage'); img = el('homeDuckImg'); canvas = el('homeDuckCanvas');
+          stage = el('duckStage'); canvas = el('homeDuckCanvas');
           if (!stage || !canvas) return;
           ctx = canvas.getContext('2d'); resize();
-          stage.addEventListener('pointerdown', function (e) { onTap(e.clientX, e.clientY); });
+          canvas.addEventListener('pointerdown', onDown);
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+          window.addEventListener('pointercancel', onUp);
           last = performance.now(); raf = requestAnimationFrame(frame);
         }
         return { init: init, resize: resize, setActive: setActive, setReduced: setReduced };
@@ -3133,13 +3329,12 @@
         var info = ServerClock.nowInfo();
         session.dailyKey = info.dateKey; session.dailyIstDay = info.istDay;
         var dScore = Store.data.dailyScores[info.dateKey];
-        var used = getDailyPlaysCount(info.dateKey);
         if (dScore !== undefined) {
-          el('dailyStateBadge').textContent = used >= MAX_DAILY_PLAYS ? ('3/3 · ' + dScore) : (used + '/3 · ' + dScore);
-          el('dailyScorePreview').textContent = used >= MAX_DAILY_PLAYS ? ('Max 3 plays done · Resets ' + ServerClock.formatCountdown(info.msLeft) + ' IST') : ('Same 5 Tasks · ' + (MAX_DAILY_PLAYS - used) + ' Ad Replays Left');
+          el('dailyStateBadge').textContent = 'DONE · ' + dScore;
+          el('dailyScorePreview').textContent = 'Official Score Locked · Resets ' + ServerClock.formatCountdown(info.msLeft) + ' IST';
         } else {
           el('dailyStateBadge').textContent = ServerClock.formatCountdown(info.msLeft);
-          el('dailyScorePreview').textContent = '5 Global Trials · 1st Run Ranks (3/Day Max)';
+          el('dailyScorePreview').textContent = '5 Global Trials · 1st Run Ranks Worldwide';
         }
       }
 
@@ -3314,14 +3509,15 @@
           if (Store.data.dailyScores[info.dateKey] !== undefined) {
             var rk = Store.data.dailyRanks[info.dateKey];
             var used = getDailyPlaysCount(info.dateKey);
-            var adLeft = Math.max(0, MAX_DAILY_PLAYS - used);
+            var canReplay = used < MAX_DAILY_PLAYS;
             el('dailyLockScore').textContent = Store.data.dailyScores[info.dateKey];
             el('dailyLockRankLine').textContent = rk ? ('RANK #' + rk.rank + ' OF ' + rk.totalPlayers + ' PLAYERS') : 'OFFICIAL SCORE LOCKED FOR TODAY';
-            el('dailyPlaysLeftLine').textContent = adLeft > 0 ? (adLeft + ' OF 2 AD REPLAYS LEFT TODAY') : 'DAILY LIMIT REACHED (3 OF 3 PLAYS USED)';
+            el('dailyReplayNote').textContent = canReplay
+              ? "Only your first attempt today counts for ranking. If you want, you can watch an ad to practice today's 5 tasks again."
+              : "You've reached today's practice limit. Come back tomorrow after midnight IST for a fresh Daily Challenge!";
             var btn = el('watchAdReplayBtn');
-            btn.disabled = adLeft <= 0;
-            btn.style.opacity = adLeft <= 0 ? '0.45' : '1';
-            btn.textContent = adLeft > 0 ? ('Watch Ad & Play Again (' + adLeft + ' left)') : 'Come Back Tomorrow (IST)';
+            btn.style.display = canReplay ? 'inline-flex' : 'none';
+            btn.textContent = 'Watch Ad & Play Again';
             el('dailyLockModal').classList.add('show');
             return;
           }
