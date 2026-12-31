@@ -1,13 +1,13 @@
 {
   "name": "PERCEPTICATE",
   "short_name": "PERCEPTICATE",
-  "description": "Spatial & Physics Perception — 100 Levels, Daily Global Test & Friends Leaderboard",
+  "description": "Spatial & Physics Perception — 100 Levels, Daily Challenge & Interactive Trials",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#F6F2E9",
-  "theme_color": "#FF5A26",
+  "orientation": "any",
+  "background_color": "#F7F9FC",
+  "theme_color": "#2F5BFF",
   "icons": [
     {
       "src": "icon.svg",
